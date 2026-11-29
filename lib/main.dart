@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 import 'screens/splash/splash_screen.dart';
 import 'utils/app_colors.dart';
 import 'theme/theme_manager.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
   runApp(const TugasKuApp());
 }
 
@@ -16,22 +23,35 @@ class TugasKuApp extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: ThemeManager.isDarkMode,
       builder: (context, isDarkMode, _) {
+        final baseTheme = isDarkMode
+            ? ThemeData.dark(useMaterial3: true)
+            : ThemeData.light(useMaterial3: true);
+
         return MaterialApp(
           title: 'TugasKu',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             useMaterial3: true,
+            brightness: isDarkMode ? Brightness.dark : Brightness.light,
             scaffoldBackgroundColor: AppColors.background,
             colorScheme: ColorScheme.fromSeed(
               seedColor: AppColors.primary,
+              brightness: isDarkMode ? Brightness.dark : Brightness.light,
               primary: AppColors.primary,
               secondary: AppColors.secondary,
               surface: AppColors.surface,
+              surfaceContainerHigh: AppColors.surface,
               error: AppColors.statusBelum,
             ),
-            textTheme: GoogleFonts.interTextTheme(Theme.of(context).textTheme).apply(
+            textTheme: GoogleFonts.interTextTheme(baseTheme.textTheme).apply(
               bodyColor: AppColors.textPrimary,
               displayColor: AppColors.textPrimary,
+            ),
+            datePickerTheme: DatePickerThemeData(
+              backgroundColor: AppColors.surface,
+              headerBackgroundColor: AppColors.background,
+              headerForegroundColor: AppColors.textPrimary,
+              weekdayStyle: TextStyle(color: AppColors.textLight),
             ),
             appBarTheme: AppBarTheme(
               backgroundColor: Colors.transparent,

@@ -1,13 +1,16 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../models/task_model.dart';
+import '../../services/auth_service.dart';
+import '../../theme/theme_manager.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/status_helpers.dart';
+import '../../widgets/custom_text_field.dart';
 import '../../widgets/neo_card.dart';
 import '../../widgets/primary_button.dart';
-import '../../data/dummy_data.dart';
 import '../login/login_screen.dart';
-import '../edit_profile/edit_profile_screen.dart';
-import '../../theme/theme_manager.dart';
-import '../../utils/status_helpers.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String role;
@@ -18,388 +21,661 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  @override
-  Widget build(BuildContext context) {
-    final isSiswa = widget.role == 'Siswa';
-    final userProfile = isSiswa ? dummyStudentProfile : dummyTeacherProfile;
-    final name = userProfile.name;
-    final idInfo = userProfile.id;
+  void _showEditProfileDialog({
+    required String uid,
+    required String currentName,
+    required String currentNomorInduk,
+    required String currentSekolah,
+    required String currentJurusan,
+    required bool isSiswa,
+  }) {
+    final formKey = GlobalKey<FormState>();
+    final nameController = TextEditingController(text: currentName);
+    final idController = TextEditingController(text: currentNomorInduk);
+    final schoolController = TextEditingController(text: currentSekolah);
+    final majorController = TextEditingController(text: currentJurusan);
+    bool isSaving = false;
 
-    final currentTeacherName = dummyTeacherProfile.fullName;
-
-    // Role based base tasks
-    final baseTasks = isSiswa
-        ? dummyTasks.where((t) => t.className == 'X MIPA 1' || t.className == 'UMUM').toList()
-        : dummyTasks.where((t) => t.teacher == currentTeacherName).toList();
-
-    // Calculate stats
-    final totalTasks = baseTasks.length;
-    final tepatWaktu = baseTasks.where((t) => t.status == 'Selesai').length;
-    final terlambat = baseTasks.where((t) => 
-      t.status == 'Selesai (Terlambat)' || 
-      (t.status == 'Belum Dikerjakan' && StatusHelpers.isLate(t.deadline))
-    ).length;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profil Saya'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_rounded),
-            onPressed: () async {
-              // Navigate to EditProfileScreen and await result
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => EditProfileScreen(
-                    profile: userProfile,
-                    role: widget.role,
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              title: Text(
+                'Edit Profil',
+                style: GoogleFonts.outfit(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CustomTextField(
+                        controller: nameController,
+                        label: 'Nama Lengkap',
+                        hint: 'Masukkan nama lengkap',
+                        icon: Icons.person_outline_rounded,
+                        validator: (val) {
+                          if (val == null || val.trim().isEmpty) {
+                            return 'Nama tidak boleh kosong';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      CustomTextField(
+                        controller: idController,
+                        label: isSiswa ? 'NISN' : 'NIP / NUPTK',
+                        hint: isSiswa
+                            ? 'Contoh: 0041234567'
+                            : 'Contoh: 198501012010011001',
+                        icon: Icons.badge_outlined,
+                      ),
+                      const SizedBox(height: 14),
+                      CustomTextField(
+                        controller: schoolController,
+                        label: 'Sekolah / Instansi',
+                        hint: 'Contoh: SMA Negeri 1 Jakarta',
+                        icon: Icons.account_balance_outlined,
+                      ),
+                      const SizedBox(height: 14),
+                      CustomTextField(
+                        controller: majorController,
+                        label: isSiswa ? 'Jurusan' : 'Bidang Studi',
+                        hint: isSiswa ? 'Contoh: MIPA' : 'Contoh: Matematika',
+                        icon: Icons.school_outlined,
+                      ),
+                    ],
                   ),
                 ),
-              );
-              // Refresh state after returning
-              setState(() {});
-            },
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
-        child: Column(
-          children: [
-            // Profile Header
-            Center(
-              child: Column(
-                children: [
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.primaryLight,
-                      border: Border.all(color: AppColors.primary, width: 2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.2),
-                          blurRadius: 20,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      isSiswa
-                          ? Icons.face_rounded
-                          : Icons.workspace_premium_rounded,
-                      size: 50,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    name,
+              ),
+              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              actions: [
+                TextButton(
+                  onPressed:
+                      isSaving ? null : () => Navigator.pop(dialogContext),
+                  child: Text(
+                    'BATAL',
                     style: GoogleFonts.outfit(
-                      fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.secondary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      widget.role,
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.secondary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    idInfo,
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
                       color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    userProfile.university,
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
+                ),
+                ElevatedButton(
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          if (!formKey.currentState!.validate()) return;
+                          setDialogState(() => isSaving = true);
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection('users')
+                                .doc(uid)
+                                .set({
+                              'nama_lengkap': nameController.text.trim(),
+                              'nomor_induk': idController.text.trim(),
+                              'sekolah': schoolController.text.trim(),
+                              'jurusan': majorController.text.trim(),
+                            }, SetOptions(merge: true));
+
+                            if (!mounted) return;
+                            Navigator.pop(dialogContext);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Profil berhasil diperbarui',
+                                  style: GoogleFonts.inter(
+                                      fontWeight: FontWeight.w500),
+                                ),
+                                backgroundColor: AppColors.statusSelesai,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          } catch (e) {
+                            setDialogState(() => isSaving = false);
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Gagal menyimpan profil: $e'),
+                                backgroundColor: AppColors.statusBelum,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
                     ),
                   ),
-                  if (userProfile.major != null && userProfile.major!.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      userProfile.major!,
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
+                  child: Text(
+                    isSaving ? 'MENYIMPAN...' : 'SIMPAN',
+                    style: GoogleFonts.outfit(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
                     ),
-                  ],
-                ],
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isSiswa = widget.role == 'Siswa';
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentUid = currentUser?.uid ?? '';
+
+    return StreamBuilder<DocumentSnapshot>(
+      stream: currentUid.isEmpty
+          ? const Stream.empty()
+          : FirebaseFirestore.instance
+              .collection('users')
+              .doc(currentUid)
+              .snapshots(),
+      builder: (context, userSnapshot) {
+        final userData =
+            userSnapshot.data?.data() as Map<String, dynamic>? ?? {};
+
+        final name = (userData['nama_lengkap']?.toString().isNotEmpty ?? false)
+            ? userData['nama_lengkap'].toString()
+            : (currentUser?.displayName ?? 'Pengguna');
+        final email = (userData['email']?.toString().isNotEmpty ?? false)
+            ? userData['email'].toString()
+            : (currentUser?.email ?? '');
+        final nomorInduk = userData['nomor_induk']?.toString() ?? '';
+        final sekolah = (userData['sekolah']?.toString().isNotEmpty ?? false)
+            ? userData['sekolah'].toString()
+            : 'SMA Negeri 1 Jakarta';
+        final jurusan = userData['jurusan']?.toString() ?? '';
+
+        final idInfo = nomorInduk.isNotEmpty
+            ? '${isSiswa ? 'NISN' : 'NIP'}: $nomorInduk'
+            : email;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Profil Saya'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.edit_rounded),
+                onPressed: currentUid.isEmpty
+                    ? null
+                    : () => _showEditProfileDialog(
+                          uid: currentUid,
+                          currentName: name,
+                          currentNomorInduk: nomorInduk,
+                          currentSekolah: sekolah,
+                          currentJurusan: jurusan,
+                          isSiswa: isSiswa,
+                        ),
               ),
-            ),
-            const SizedBox(height: 40),
-
-            // Stats
-            NeoCard(
-              padding: const EdgeInsets.all(24),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildStatItem('Total', '$totalTasks', AppColors.primary),
-                  Container(width: 1, height: 40, color: AppColors.border),
-                  _buildStatItem(
-                    'Tepat Waktu',
-                    '$tepatWaktu',
-                    AppColors.statusSelesai,
-                  ),
-                  Container(width: 1, height: 40, color: AppColors.border),
-                  _buildStatItem(
-                    'Terlambat',
-                    '$terlambat',
-                    AppColors.statusBelum,
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 32),
-
-            // Section: Tampilan
-            _buildSectionTitle('Tampilan'),
-            ValueListenableBuilder<bool>(
-              valueListenable: ThemeManager.isDarkMode,
-              builder: (context, isDarkMode, _) {
-                return _buildSwitchTile(
-                  title: 'Mode Gelap',
-                  subtitle: 'Gunakan tema gelap',
-                  icon: Icons.dark_mode_outlined,
-                  value: isDarkMode,
-                  onChanged: (val) {
-                    ThemeManager.toggle();
-                  },
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-
-            // Section: Akun & Lainnya
-            _buildSectionTitle('Lainnya'),
-            _buildMenuTile(
-              title: 'Bahasa',
-              subtitle: 'Indonesia',
-              icon: Icons.language_rounded,
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Saat ini hanya mendukung Bahasa Indonesia'),
-                  ),
-                );
-              },
-            ),
-            _buildMenuTile(
-              title: 'Bantuan',
-              subtitle: 'Pusat bantuan & FAQ',
-              icon: Icons.help_outline_rounded,
-              onTap: () {
-                showDialog(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    backgroundColor: AppColors.surface,
-                    title: Text(
-                      'Pusat Bantuan',
-                      style: GoogleFonts.outfit(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.bold,
+            ],
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
+            child: Column(
+              children: [
+                // Profile Header
+                Center(
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.primaryLight,
+                          border:
+                              Border.all(color: AppColors.primary, width: 2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.2),
+                              blurRadius: 20,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          isSiswa
+                              ? Icons.face_rounded
+                              : Icons.workspace_premium_rounded,
+                          size: 50,
+                          color: AppColors.primary,
+                        ),
                       ),
-                    ),
-                    content: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Jika Anda mengalami kendala, silakan hubungi layanan bantuan kami:',
+                      const SizedBox(height: 16),
+                      Text(
+                        name,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.outfit(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.secondary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          widget.role,
                           style: GoogleFonts.inter(
-                            color: AppColors.textSecondary,
-                            fontSize: 14,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.secondary,
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.message_rounded,
-                              size: 20,
-                              color: AppColors.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'WhatsApp: 0812-3456-7890',
-                              style: GoogleFonts.inter(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                      ),
+                      const SizedBox(height: 12),
+                      if (idInfo.isNotEmpty)
+                        Text(
+                          idInfo,
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.email_rounded,
-                              size: 20,
-                              color: AppColors.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Email: support@bsi.ac.id',
-                              style: GoogleFonts.inter(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                      const SizedBox(height: 4),
+                      Text(
+                        sekolah,
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textPrimary,
                         ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.access_time_rounded,
-                              size: 20,
-                              color: AppColors.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Senin - Jumat (08:00 - 17:00)',
-                              style: GoogleFonts.inter(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                      ),
+                      if (jurusan.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          jurusan,
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
                         ),
                       ],
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(
-                          'TUTUP',
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 40),
+
+                // Stats Real-Time dari Firestore
+                isSiswa
+                    ? _buildSiswaStatsCard(currentUid)
+                    : _buildGuruStatsCard(currentUid),
+
+                const SizedBox(height: 32),
+
+                // Section: Tampilan
+                _buildSectionTitle('Tampilan'),
+                ValueListenableBuilder<bool>(
+                  valueListenable: ThemeManager.isDarkMode,
+                  builder: (context, isDarkMode, _) {
+                    return _buildSwitchTile(
+                      title: 'Mode Gelap',
+                      subtitle: 'Gunakan tema gelap',
+                      icon: Icons.dark_mode_outlined,
+                      value: isDarkMode,
+                      onChanged: (val) {
+                        ThemeManager.toggle();
+                      },
+                    );
+                  },
+                ),
+                const SizedBox(height: 24),
+
+                // Section: Akun & Lainnya
+                _buildSectionTitle('Lainnya'),
+                _buildMenuTile(
+                  title: 'Bahasa',
+                  subtitle: 'Indonesia',
+                  icon: Icons.language_rounded,
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content:
+                            Text('Saat ini hanya mendukung Bahasa Indonesia'),
+                      ),
+                    );
+                  },
+                ),
+                _buildMenuTile(
+                  title: 'Bantuan',
+                  subtitle: 'Pusat bantuan & FAQ',
+                  icon: Icons.help_outline_rounded,
+                  onTap: () {
+                    showDialog(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        backgroundColor: AppColors.surface,
+                        title: Text(
+                          'Pusat Bantuan',
                           style: GoogleFonts.outfit(
-                            color: AppColors.primary,
+                            color: AppColors.textPrimary,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Jika Anda mengalami kendala, silakan hubungi layanan bantuan kami:',
+                              style: GoogleFonts.inter(
+                                color: AppColors.textSecondary,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.message_rounded,
+                                  size: 20,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'WhatsApp: 0812-3456-7890',
+                                  style: GoogleFonts.inter(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.email_rounded,
+                                  size: 20,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Email: support@bsi.ac.id',
+                                  style: GoogleFonts.inter(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.access_time_rounded,
+                                  size: 20,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Senin - Jumat (08:00 - 17:00)',
+                                  style: GoogleFonts.inter(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: Text(
+                              'TUTUP',
+                              style: GoogleFonts.outfit(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            _buildMenuTile(
-              title: 'Tentang Aplikasi',
-              subtitle: 'Versi 1.0.0',
-              icon: Icons.info_outline_rounded,
-              onTap: () {
-                showAboutDialog(
-                  context: context,
-                  applicationName: 'TugasKu',
-                  applicationVersion: '1.0.0',
-                  applicationLegalese:
-                      '© 2026 SMA Negeri 1 Jakarta',
-                );
-              },
-            ),
+                    );
+                  },
+                ),
+                _buildMenuTile(
+                  title: 'Tentang Aplikasi',
+                  subtitle: 'Versi 1.0.0',
+                  icon: Icons.info_outline_rounded,
+                  onTap: () {
+                    showAboutDialog(
+                      context: context,
+                      applicationName: 'TugasKu',
+                      applicationVersion: '1.0.0',
+                      applicationLegalese: '© 2026 SMA Negeri 1 Jakarta',
+                    );
+                  },
+                ),
 
-            const SizedBox(height: 32),
-            PrimaryButton(
-              text: 'KELUAR',
-              color: Colors.redAccent,
-              onPressed: () {
-                showDialog(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    backgroundColor: AppColors.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    title: Text(
-                      'Konfirmasi',
-                      style: GoogleFonts.outfit(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    content: Text(
-                      'Apakah Anda yakin ingin keluar dari aplikasi?',
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(
-                          'BATAL',
+                const SizedBox(height: 32),
+                PrimaryButton(
+                  text: 'KELUAR',
+                  color: Colors.redAccent,
+                  onPressed: () {
+                    showDialog(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        backgroundColor: AppColors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        title: Text(
+                          'Konfirmasi',
                           style: GoogleFonts.outfit(
+                            fontSize: 22,
                             fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        content: Text(
+                          'Apakah Anda yakin ingin keluar dari aplikasi?',
+                          style: GoogleFonts.inter(
+                            fontSize: 16,
                             color: AppColors.textSecondary,
                           ),
                         ),
-                      ),
-                      ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(context); // Close dialog
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const LoginScreen(),
+                        actionsPadding:
+                            const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialogContext),
+                            child: Text(
+                              'BATAL',
+                              style: GoogleFonts.outfit(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.statusBelum,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 12,
+                          ElevatedButton(
+                            onPressed: () async {
+                              Navigator.pop(dialogContext);
+                              await AuthService().logout();
+                              if (!mounted) return;
+                              Navigator.pushAndRemoveUntil(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const LoginScreen(),
+                                ),
+                                (route) => false,
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.statusBelum,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 12,
+                              ),
+                            ),
+                            child: Text(
+                              'KELUAR',
+                              style: GoogleFonts.outfit(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          'KELUAR',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                );
-              },
+                    );
+                  },
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildGuruStatsCard(String guruId) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('tugas')
+          .where('guru_id', isEqualTo: guruId)
+          .snapshots(),
+      builder: (context, snapshot) {
+        final tasks = (snapshot.data?.docs ?? [])
+            .map((doc) => TaskModel.fromFirestore(
+                doc.data() as Map<String, dynamic>, doc.id))
+            .toList();
+
+        final totalTasks = tasks.length;
+        final tepatWaktu = tasks.where((t) => t.status == 'Selesai').length;
+        final terlambat = tasks
+            .where((t) =>
+                t.status == 'Selesai (Terlambat)' ||
+                (t.status == 'Belum Dikerjakan' &&
+                    StatusHelpers.isLate(t.deadline)))
+            .length;
+
+        return _renderStatsCard(totalTasks, tepatWaktu, terlambat);
+      },
+    );
+  }
+
+  Widget _buildSiswaStatsCard(String siswaId) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('mata_pelajaran')
+          .where('siswa_ids', arrayContains: siswaId)
+          .snapshots(),
+      builder: (context, mapelSnap) {
+        final mapelDocs = mapelSnap.data?.docs ?? [];
+        if (mapelDocs.isEmpty) {
+          return _renderStatsCard(0, 0, 0);
+        }
+
+        final kodeMapelList = mapelDocs.map((doc) => doc.id).toList();
+
+        return StreamBuilder<QuerySnapshot>(
+          stream: FirebaseFirestore.instance
+              .collection('tugas')
+              .where('mapel_id', whereIn: kodeMapelList)
+              .snapshots(),
+          builder: (context, tugasSnap) {
+            final tugasDocs = tugasSnap.data?.docs ?? [];
+
+            return StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('pengumpulan_tugas')
+                  .where('siswa_id', isEqualTo: siswaId)
+                  .snapshots(),
+              builder: (context, subSnap) {
+                final submittedIds = <String>{};
+                for (final doc in (subSnap.data?.docs ?? [])) {
+                  final data = doc.data() as Map<String, dynamic>;
+                  final tId = data['tugas_id']?.toString() ?? '';
+                  if (tId.isNotEmpty) submittedIds.add(tId);
+                }
+
+                final tasks = tugasDocs.map((doc) {
+                  final task = TaskModel.fromFirestore(
+                      doc.data() as Map<String, dynamic>, doc.id);
+                  if (submittedIds.contains(doc.id) ||
+                      task.submittedBy.contains(siswaId)) {
+                    task.status = 'Selesai';
+                  }
+                  return task;
+                }).toList();
+
+                final totalTasks = tasks.length;
+                final tepatWaktu =
+                    tasks.where((t) => t.status == 'Selesai').length;
+                final terlambat = tasks
+                    .where((t) =>
+                        t.status == 'Selesai (Terlambat)' ||
+                        (t.status == 'Belum Dikerjakan' &&
+                            StatusHelpers.isLate(t.deadline)))
+                    .length;
+
+                return _renderStatsCard(totalTasks, tepatWaktu, terlambat);
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _renderStatsCard(int totalTasks, int tepatWaktu, int terlambat) {
+    return NeoCard(
+      padding: const EdgeInsets.all(24),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _buildStatItem('Total', '$totalTasks', AppColors.primary),
+          Container(width: 1, height: 40, color: AppColors.border),
+          _buildStatItem(
+            'Tepat Waktu',
+            '$tepatWaktu',
+            AppColors.statusSelesai,
+          ),
+          Container(width: 1, height: 40, color: AppColors.border),
+          _buildStatItem(
+            'Terlambat',
+            '$terlambat',
+            AppColors.statusBelum,
+          ),
+        ],
       ),
     );
   }
