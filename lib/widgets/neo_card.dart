@@ -1,48 +1,56 @@
 import 'package:flutter/material.dart';
-import '../utils/app_colors.dart';
+import '../utils/app_palette.dart';
 
 class NeoCard extends StatelessWidget {
   final Widget child;
-  final EdgeInsetsGeometry padding;
-  final EdgeInsetsGeometry margin;
-  final VoidCallback? onTap;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
+  final double borderRadius;
+  final Color? accentColor;
 
   const NeoCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.margin = EdgeInsets.zero,
-    this.onTap,
+    this.padding,
+    this.margin,
+    this.borderRadius = 22,
+    this.accentColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final borderTint = accentColor ?? AppPalette.indigo;
+
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border, width: 1),
-        boxShadow:  [
-          BoxShadow(
-            color: AppColors.shadowColor,
-            blurRadius: 20,
-            offset: Offset(0, 8),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(borderRadius),
+        gradient: LinearGradient(
+          colors: [
+            borderTint.withValues(alpha: AppPalette.isDark ? 0.28 : 0.20),
+            AppPalette.subtleBorder,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: AppPalette.cardShadow,
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          splashColor: AppColors.primary.withValues(alpha: 0.05),
-          highlightColor: AppColors.primary.withValues(alpha: 0.02),
-          child: Padding(
-            padding: padding,
-            child: child,
+      padding: const EdgeInsets.all(1.2),
+      child: Container(
+        padding: padding ?? const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppPalette.cardSurface,
+          borderRadius: BorderRadius.circular(borderRadius - 1),
+          gradient: LinearGradient(
+            colors: [
+              AppPalette.cardSurface,
+              AppPalette.cardSurfaceAlt,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
+        child: child,
       ),
     );
   }
