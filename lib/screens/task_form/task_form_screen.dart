@@ -8,8 +8,11 @@ import '../../services/mapel_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/app_palette.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/neo_card.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/responsive_container.dart';
 
 class TaskFormScreen extends StatefulWidget {
   final TaskModel? taskToEdit;
@@ -247,20 +250,29 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Text(widget.taskToEdit != null ? 'Edit Tugas' : 'Tambah Tugas'),
         leading: IconButton(
+          tooltip: 'Kembali',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+      body: AppPalette.buildAuroraBackground(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.all(24),
+            child: ResponsiveContainer(
+              maxWidth: 640,
+              child: NeoCard(
+                padding: const EdgeInsets.all(22),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
               CustomTextField(
                 controller: _titleController,
                 label: 'Judul Tugas',
@@ -430,14 +442,23 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                 ),
               ),
 
-              const SizedBox(height: 40),
+              const SizedBox(height: 32),
               PrimaryButton(
-                text: _isLoading ? 'MENYIMPAN...' : 'SIMPAN TUGAS',
+                text: widget.taskToEdit != null
+                    ? 'SIMPAN PERUBAHAN'
+                    : 'SIMPAN TUGAS',
+                icon: Icons.save_rounded,
+                isLoading: _isLoading,
+                loadingText: 'MENYIMPAN...',
                 onPressed: _handleSave,
               ),
             ],
           ),
         ),
+      ),
+    ),
+  ),
+),
       ),
     );
   }

@@ -1,15 +1,19 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/task_model.dart';
 import '../../services/auth_service.dart';
 import '../../theme/theme_manager.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/app_palette.dart';
 import '../../utils/status_helpers.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/neo_card.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/responsive_container.dart';
+import '../../widgets/tactile_tap.dart';
 import '../login/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -225,10 +229,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : email;
 
         return Scaffold(
+          extendBodyBehindAppBar: true,
           appBar: AppBar(
             title: const Text('Profil Saya'),
             actions: [
               IconButton(
+                tooltip: 'Edit Profil',
                 icon: const Icon(Icons.edit_rounded),
                 onPressed: currentUid.isEmpty
                     ? null
@@ -243,38 +249,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
-            child: Column(
-              children: [
-                // Profile Header
-                Center(
+          body: AppPalette.buildAuroraBackground(
+            child: SafeArea(
+              bottom: false,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
+                child: ResponsiveContainer(
+                  maxWidth: 760,
                   child: Column(
                     children: [
-                      Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.primaryLight,
-                          border:
-                              Border.all(color: AppColors.primary, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.2),
-                              blurRadius: 20,
-                              offset: const Offset(0, 10),
+                      // Profile Header
+                      Center(
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 100,
+                              height: 100,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: AppPalette.primaryGradient,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.55),
+                                  width: 2.5,
+                                ),
+                                boxShadow:
+                                    AppPalette.glowShadow(AppPalette.indigo),
+                              ),
+                              child: Icon(
+                                isSiswa
+                                    ? Icons.face_rounded
+                                    : Icons.workspace_premium_rounded,
+                                size: 48,
+                                color: Colors.white,
+                              ),
                             ),
-                          ],
-                        ),
-                        child: Icon(
-                          isSiswa
-                              ? Icons.face_rounded
-                              : Icons.workspace_premium_rounded,
-                          size: 50,
-                          color: AppColors.primary,
-                        ),
-                      ),
                       const SizedBox(height: 16),
                       Text(
                         name,
@@ -494,6 +503,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 32),
                 PrimaryButton(
                   text: 'KELUAR',
+                  icon: Icons.logout_rounded,
+                  gradient: AppPalette.roseGradient,
                   onPressed: () {
                     showDialog(
                       context: context,
@@ -569,7 +580,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
-        );
+        ),
+      ),
+    ),
+  );
       },
     );
   }
@@ -754,14 +768,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        color: AppPalette.cardSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppPalette.subtleBorder),
+        boxShadow: AppPalette.cardShadow,
       ),
       child: SwitchListTile(
         value: value,
-        onChanged: onChanged,
-        activeThumbColor: AppColors.primary,
+        onChanged: (val) {
+          HapticFeedback.lightImpact();
+          onChanged(val);
+        },
+        activeThumbColor: AppPalette.electricBlue,
         title: Text(
           title,
           style: GoogleFonts.inter(
@@ -777,12 +795,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         secondary: Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(9),
           decoration: BoxDecoration(
-            color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(10),
+            gradient: AppPalette.buttonGradient,
+            borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(icon, color: AppColors.primary, size: 20),
+          child: Icon(icon, color: Colors.white, size: 19),
         ),
       ),
     );
@@ -794,43 +812,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: ListTile(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TactileTap(
+        semanticLabel: title,
         onTap: onTap,
-        title: Text(
-          title,
-          style: GoogleFonts.inter(
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        subtitle: subtitle != null
-            ? Text(
-                subtitle,
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              )
-            : null,
-        leading: Container(
-          padding: const EdgeInsets.all(8),
+        child: Container(
           decoration: BoxDecoration(
-            color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(10),
+            color: AppPalette.cardSurface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppPalette.subtleBorder),
+            boxShadow: AppPalette.cardShadow,
           ),
-          child: Icon(icon, color: AppColors.primary, size: 20),
-        ),
-        trailing: Icon(
-          Icons.arrow_forward_ios_rounded,
-          size: 16,
-          color: AppColors.textLight,
+          child: ListTile(
+            title: Text(
+              title,
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            subtitle: subtitle != null
+                ? Text(
+                    subtitle,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  )
+                : null,
+            leading: Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: AppPalette.indigo.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: AppPalette.indigo, size: 20),
+            ),
+            trailing: Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: AppColors.textSecondary,
+            ),
+          ),
         ),
       ),
     );
