@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,6 +5,7 @@ import '../../models/mapel_model.dart';
 import '../../models/task_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/mapel_service.dart';
+import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/primary_button.dart';
@@ -180,27 +180,22 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               ? selectedMapel.namaGuru
               : (currentUser.displayName ?? 'Guru'));
 
-      final tugasCollection = FirebaseFirestore.instance.collection('tugas');
+      final taskService = TaskService();
 
       if (widget.taskToEdit != null && widget.taskToEdit!.id != null) {
-        // Update tugas yang sudah ada di Firestore
-        await tugasCollection.doc(widget.taskToEdit!.id).update({
-          'subjectCode': selectedMapel.kodeMapel,
-          'mapel_id': selectedMapel.kodeMapel,
-          'title': _titleController.text.trim(),
-          'judul': _titleController.text.trim(),
-          'subject': selectedMapel.namaMapel,
-          'nama_mapel': selectedMapel.namaMapel,
-          'className': selectedMapel.kelas,
-          'kelas': selectedMapel.kelas,
-          'description': _descriptionController.text.trim(),
-          'deskripsi': _descriptionController.text.trim(),
-          'deadline': _deadlineController.text.trim(),
-          'priority': _selectedPriority,
-          'prioritas': _selectedPriority,
-        });
+        // Update tugas yang sudah ada melalui TaskService
+        await taskService.updateTugas(
+          taskId: widget.taskToEdit!.id!,
+          kodeMapel: selectedMapel.kodeMapel,
+          namaMapel: selectedMapel.namaMapel,
+          kelas: selectedMapel.kelas,
+          judul: _titleController.text.trim(),
+          deskripsi: _descriptionController.text.trim(),
+          deadline: _deadlineController.text.trim(),
+          prioritas: _selectedPriority,
+        );
       } else {
-        // Tambah tugas baru ke Firestore
+        // Tambah tugas baru melalui TaskService
         final newTask = TaskModel(
           subjectCode: selectedMapel.kodeMapel,
           teacherId: currentUser.uid,
@@ -215,7 +210,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
           priority: _selectedPriority,
         );
 
-        await tugasCollection.add(newTask.toMap());
+        await taskService.tambahTugas(newTask);
       }
 
       if (!mounted) return;

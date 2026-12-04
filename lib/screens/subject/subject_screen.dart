@@ -1,10 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/mapel_model.dart';
+import '../../models/task_model.dart';
 import '../../services/mapel_service.dart';
+import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/neo_card.dart';
@@ -200,15 +201,9 @@ class _SubjectScreenState extends State<SubjectScreen> {
     final isSiswa = widget.role.toLowerCase() == 'siswa';
     final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
 
-    final Stream<QuerySnapshot> subjectStream = isSiswa
-        ? FirebaseFirestore.instance
-            .collection('mata_pelajaran')
-            .where('siswa_ids', arrayContains: currentUid)
-            .snapshots()
-        : FirebaseFirestore.instance
-            .collection('mata_pelajaran')
-            .where('guru_id', isEqualTo: currentUid)
-            .snapshots();
+    final Stream<List<MapelModel>> subjectStream = isSiswa
+        ? MapelService().getMapelSiswa(currentUid)
+        : MapelService().getMapelGuru(currentUid);
 
     return Scaffold(
       floatingActionButton: Padding(
@@ -318,7 +313,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
             ),
 
             Expanded(
-              child: StreamBuilder<QuerySnapshot>(
+              child: StreamBuilder<List<MapelModel>>(
                 stream: subjectStream,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -336,11 +331,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                     );
                   }
 
-                  final docs = snapshot.data?.docs ?? [];
-                  _currentSubjects = docs
-                      .map((doc) => MapelModel.fromFirestore(
-                          doc.data() as Map<String, dynamic>, doc.id))
-                      .toList();
+                  _currentSubjects = snapshot.data ?? [];
 
                   final filteredSubjects = _currentSubjects.where((s) {
                     if (_searchQuery.isEmpty) return true;
@@ -400,15 +391,12 @@ class _SubjectScreenState extends State<SubjectScreen> {
                     );
                   }
 
-                  return StreamBuilder<QuerySnapshot>(
+                  return StreamBuilder<List<TaskModel>>(
                     stream: isSiswa
-                        ? Stream<QuerySnapshot>.empty()
-                        : FirebaseFirestore.instance
-                            .collection('tugas')
-                            .where('guru_id', isEqualTo: currentUid)
-                            .snapshots(),
+                        ? Stream.value(const <TaskModel>[])
+                        : TaskService().watchTasksByGuru(currentUid),
                     builder: (context, taskSnapshot) {
-                      final allTeacherTasks = taskSnapshot.data?.docs ?? [];
+                      final allTeacherTasks = taskSnapshot.data ?? [];
 
                       return ListView.separated(
                         padding: const EdgeInsets.fromLTRB(24, 4, 24, 120),
@@ -419,12 +407,9 @@ class _SubjectScreenState extends State<SubjectScreen> {
                           final subject = filteredSubjects[index];
                           final accentColor = _cardAccentColors[
                               index % _cardAccentColors.length];
-                          final taskCount = allTeacherTasks.where((doc) {
-                            final data = doc.data() as Map<String, dynamic>;
-                            return (data['mapel_id'] ??
-                                    data['subjectCode']) ==
-                                subject.kodeMapel;
-                          }).length;
+                          final taskCount = allTeacherTasks
+                              .where((t) => t.subjectCode == subject.kodeMapel)
+                              .length;
 
                           return GestureDetector(
                             onTap: () {

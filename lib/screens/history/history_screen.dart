@@ -1,8 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../models/task_model.dart';
+import '../../models/pengumpulan_model.dart';
+import '../../services/submission_service.dart';
+import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/neo_card.dart';
 import '../task_detail/task_detail_screen.dart';
@@ -60,16 +61,12 @@ class HistoryScreen extends StatelessWidget {
                             GoogleFonts.inter(color: AppColors.textSecondary),
                       ),
                     )
-                  : StreamBuilder<QuerySnapshot>(
+                  : StreamBuilder<List<PengumpulanModel>>(
                       stream: isSiswa
-                          ? FirebaseFirestore.instance
-                              .collection('pengumpulan_tugas')
-                              .where('siswa_id', isEqualTo: currentUid)
-                              .snapshots()
-                          : FirebaseFirestore.instance
-                              .collection('pengumpulan_tugas')
-                              .where('guru_id', isEqualTo: currentUid)
-                              .snapshots(),
+                          ? SubmissionService()
+                              .watchSubmissionsByStudent(currentUid)
+                          : SubmissionService()
+                              .watchSubmissionsByGuru(currentUid),
                       builder: (context, snapshot) {
                         if (snapshot.connectionState ==
                             ConnectionState.waiting) {
@@ -77,8 +74,8 @@ class HistoryScreen extends StatelessWidget {
                               child: CircularProgressIndicator());
                         }
 
-                        final docs = snapshot.data?.docs ?? [];
-                        if (docs.isEmpty) {
+                        final submissions = snapshot.data ?? [];
+                        if (submissions.isEmpty) {
                           return Center(
                             child: Padding(
                               padding:
@@ -127,41 +124,34 @@ class HistoryScreen extends StatelessWidget {
 
                         return ListView.separated(
                           padding: const EdgeInsets.fromLTRB(24, 4, 24, 120),
-                          itemCount: docs.length,
+                          itemCount: submissions.length,
                           separatorBuilder: (_, _) =>
                               const SizedBox(height: 14),
                           itemBuilder: (context, index) {
-                            final data =
-                                docs[index].data() as Map<String, dynamic>;
-                            final tugasId =
-                                data['tugas_id']?.toString() ?? '';
-                            final judulTugas =
-                                data['judul_tugas']?.toString() ?? 'Tugas';
+                            final sub = submissions[index];
+                            final tugasId = sub.tugasId;
+                            final judulTugas = sub.judulTugas.isNotEmpty
+                                ? sub.judulTugas
+                                : 'Tugas';
                             final namaMapel =
-                                data['nama_mapel']?.toString() ?? '-';
-                            final kelas = data['kelas']?.toString() ?? '';
-                            final namaSiswa =
-                                data['nama_siswa']?.toString() ?? 'Siswa';
-                            final waktuKumpul =
-                                data['waktu_kumpul']?.toString() ?? '-';
-                            final nilai = data['nilai']?.toString();
-                            final catatanGuru =
-                                data['catatan_guru']?.toString() ?? '';
+                                sub.namaMapel.isNotEmpty ? sub.namaMapel : '-';
+                            final kelas = sub.kelas;
+                            final namaSiswa = sub.namaSiswa;
+                            final waktuKumpul = sub.waktuKumpul.isNotEmpty
+                                ? sub.waktuKumpul
+                                : '-';
+                            final nilai = sub.nilai;
+                            final catatanGuru = sub.catatanGuru ?? '';
 
                             return GestureDetector(
                               onTap: tugasId.isEmpty
                                   ? null
                                   : () async {
-                                      final taskDoc = await FirebaseFirestore
-                                          .instance
-                                          .collection('tugas')
-                                          .doc(tugasId)
-                                          .get();
-                                      if (!taskDoc.exists || !context.mounted) {
+                                      final task = await TaskService()
+                                          .getTaskById(tugasId);
+                                      if (task == null || !context.mounted) {
                                         return;
                                       }
-                                      final task = TaskModel.fromFirestore(
-                                          taskDoc.data()!, taskDoc.id);
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(

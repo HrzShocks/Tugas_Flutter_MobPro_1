@@ -4,7 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/mapel_model.dart';
+import '../../models/pengumpulan_model.dart';
 import '../../models/task_model.dart';
+import '../../services/mapel_service.dart';
+import '../../services/submission_service.dart';
+import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/task_card.dart';
 
@@ -55,62 +59,43 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: StreamBuilder<DocumentSnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('mata_pelajaran')
-            .doc(widget.subject.kodeMapel)
-            .snapshots(),
+      body: StreamBuilder<MapelModel?>(
+        stream: MapelService().watchMapelById(widget.subject.kodeMapel),
         builder: (context, mapelSnap) {
-          final mapelData =
-              mapelSnap.data?.data() as Map<String, dynamic>?;
-          final liveSubject = mapelData != null
-              ? MapelModel.fromFirestore(mapelData, widget.subject.kodeMapel)
-              : widget.subject;
+          final liveSubject = mapelSnap.data ?? widget.subject;
           final siswaIds = liveSubject.siswaIds;
 
-          return StreamBuilder<QuerySnapshot>(
-            stream: FirebaseFirestore.instance
-                .collection('tugas')
-                .where('mapel_id', isEqualTo: liveSubject.kodeMapel)
-                .snapshots(),
+          return StreamBuilder<List<TaskModel>>(
+            stream: TaskService().watchTasksByMapel(liveSubject.kodeMapel),
             builder: (context, tugasSnap) {
-              final tugasDocs = tugasSnap.data?.docs ?? [];
+              final rawTasks = tugasSnap.data ?? [];
 
-              return StreamBuilder<QuerySnapshot>(
+              return StreamBuilder<List<PengumpulanModel>>(
                 stream: _isSiswa
-                    ? FirebaseFirestore.instance
-                        .collection('pengumpulan_tugas')
-                        .where('siswa_id', isEqualTo: currentUid)
-                        .snapshots()
-                    : FirebaseFirestore.instance
-                        .collection('pengumpulan_tugas')
-                        .where('mapel_id', isEqualTo: liveSubject.kodeMapel)
-                        .snapshots(),
+                    ? SubmissionService().watchSubmissionsByStudent(currentUid)
+                    : SubmissionService()
+                        .watchSubmissionsByMapel(liveSubject.kodeMapel),
                 builder: (context, subSnap) {
-                  final subDocs = subSnap.data?.docs ?? [];
+                  final subList = subSnap.data ?? [];
 
                   // Map pengumpulan khusus siswa yang login
-                  final mySubmissions = <String, Map<String, dynamic>>{};
-                  for (final doc in subDocs) {
-                    final data = doc.data() as Map<String, dynamic>;
-                    final tId = data['tugas_id']?.toString() ?? '';
-                    if (tId.isNotEmpty) {
-                      mySubmissions[tId] = data;
-                    }
-                  }
+                  final mySubmissions = <String, PengumpulanModel>{
+                    for (final sub in subList)
+                      if (sub.tugasId.isNotEmpty) sub.tugasId: sub,
+                  };
 
-                  final subjectTasks = tugasDocs.map((doc) {
-                    final task = TaskModel.fromFirestore(
-                        doc.data() as Map<String, dynamic>, doc.id);
-
+                  final subjectTasks = rawTasks.map((task) {
                     if (_isSiswa) {
-                      final sub = mySubmissions[doc.id];
+                      final sub = task.id != null ? mySubmissions[task.id] : null;
                       if (sub != null || task.submittedBy.contains(currentUid)) {
                         task.status = 'Selesai';
-                        task.submissionLink =
-                            sub?['tautan_tugas'] ?? task.submissionLink;
-                        if (sub?['nilai'] != null) {
-                          task.grade = sub!['nilai'].toString();
+                        if (sub != null) {
+                          task.submissionLink = sub.tautanTugas.isNotEmpty
+                              ? sub.tautanTugas
+                              : task.submissionLink;
+                          if (sub.nilai != null) {
+                            task.grade = sub.nilai;
+                          }
                         }
                       }
                     }
@@ -298,7 +283,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                               Expanded(
                                 child: _buildStatCard(
                                   'Terkumpul',
-                                  '${subDocs.length}',
+                                  '${subList.length}',
                                   Icons.check_circle_rounded,
                                   AppColors.statusSelesai,
                                 ),

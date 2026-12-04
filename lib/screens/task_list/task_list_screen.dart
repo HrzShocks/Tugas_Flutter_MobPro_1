@@ -1,8 +1,12 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../models/mapel_model.dart';
+import '../../models/pengumpulan_model.dart';
 import '../../models/task_model.dart';
+import '../../services/mapel_service.dart';
+import '../../services/submission_service.dart';
+import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
 import '../../widgets/task_card.dart';
@@ -296,22 +300,14 @@ class _TaskListScreenState extends State<TaskListScreen> {
   }
 
   Widget _buildGuruTaskList(String guruId) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('tugas')
-          .where('guru_id', isEqualTo: guruId)
-          .snapshots(),
+    return StreamBuilder<List<TaskModel>>(
+      stream: TaskService().watchTasksByGuru(guruId),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final docs = snapshot.data?.docs ?? [];
-        final allTasks = docs
-            .map((doc) => TaskModel.fromFirestore(
-                doc.data() as Map<String, dynamic>, doc.id))
-            .toList();
-
+        final allTasks = snapshot.data ?? [];
         final filteredTasks = _applyFilterAndSearch(allTasks);
 
         return Column(
@@ -346,89 +342,59 @@ class _TaskListScreenState extends State<TaskListScreen> {
   }
 
   Widget _buildSiswaTaskList(String siswaId) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('mata_pelajaran')
-          .where('siswa_ids', arrayContains: siswaId)
-          .snapshots(),
+    return StreamBuilder<List<MapelModel>>(
+      stream: MapelService().getMapelSiswa(siswaId),
       builder: (context, mapelSnap) {
         if (mapelSnap.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final mapelDocs = mapelSnap.data?.docs ?? [];
-        if (mapelDocs.isEmpty) {
+        final mapelList = mapelSnap.data ?? [];
+        if (mapelList.isEmpty) {
           return _buildEmptyState(
             'Belum Bergabung ke Kelas',
             'Gabung kelas terlebih dahulu di menu Pelajaran agar tugas dari guru muncul di sini.',
           );
         }
 
-        final kodeMapelList = mapelDocs
-            .map((doc) {
-              final data = doc.data() as Map<String, dynamic>;
-              return (data['kode_mapel'] ?? doc.id)
-                  .toString()
-                  .trim()
-                  .toLowerCase();
-            })
-            .where((kode) => kode.isNotEmpty)
-            .toSet()
-            .take(30)
-            .toList();
+        final kodeMapelList = mapelList.map((m) => m.kodeMapel).toList();
 
-        if (kodeMapelList.isEmpty) {
-          return _buildEmptyState(
-            'Belum Bergabung ke Kelas',
-            'Gabung kelas terlebih dahulu di menu Pelajaran agar tugas dari guru muncul di sini.',
-          );
-        }
-
-        return StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance
-              .collection('tugas')
-              .where('mapel_id', whereIn: kodeMapelList)
-              .snapshots(),
+        return StreamBuilder<List<TaskModel>>(
+          stream: TaskService().watchTasksByMapelIds(kodeMapelList),
           builder: (context, tugasSnap) {
             if (tugasSnap.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             }
 
-            final tugasDocs = tugasSnap.data?.docs ?? [];
+            final rawTasks = tugasSnap.data ?? [];
 
-            return StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('pengumpulan_tugas')
-                  .where('siswa_id', isEqualTo: siswaId)
-                  .snapshots(),
+            return StreamBuilder<List<PengumpulanModel>>(
+              stream: SubmissionService().watchSubmissionsByStudent(siswaId),
               builder: (context, submissionSnap) {
-                final submittedMap = <String, Map<String, dynamic>>{};
-                for (final doc in (submissionSnap.data?.docs ?? [])) {
-                  final data = doc.data() as Map<String, dynamic>;
-                  final tId = data['tugas_id']?.toString() ?? '';
-                  if (tId.isNotEmpty) {
-                    submittedMap[tId] = data;
-                  }
-                }
+                final submittedMap = <String, PengumpulanModel>{
+                  for (final sub in (submissionSnap.data ?? []))
+                    if (sub.tugasId.isNotEmpty) sub.tugasId: sub,
+                };
 
-                final allTasks = tugasDocs.map((doc) {
-                  final task = TaskModel.fromFirestore(
-                      doc.data() as Map<String, dynamic>, doc.id);
-                  final submission = submittedMap[doc.id];
+                final allTasks = rawTasks.map((task) {
+                  final submission =
+                      task.id != null ? submittedMap[task.id] : null;
                   if (submission != null ||
                       task.submittedBy.contains(siswaId)) {
                     task.status = 'Selesai';
-                    task.submissionLink =
-                        submission?['tautan_tugas']?.toString() ??
-                            task.submissionLink;
-                    task.submittedDate =
-                        submission?['waktu_kumpul']?.toString() ??
-                            task.submittedDate;
-                    if (submission?['nilai'] != null) {
-                      task.grade = submission!['nilai'].toString();
-                    }
-                    if (submission?['catatan_guru'] != null) {
-                      task.feedback = submission!['catatan_guru'].toString();
+                    if (submission != null) {
+                      task.submissionLink = submission.tautanTugas.isNotEmpty
+                          ? submission.tautanTugas
+                          : task.submissionLink;
+                      task.submittedDate = submission.waktuKumpul.isNotEmpty
+                          ? submission.waktuKumpul
+                          : task.submittedDate;
+                      if (submission.nilai != null) {
+                        task.grade = submission.nilai;
+                      }
+                      if (submission.catatanGuru != null) {
+                        task.feedback = submission.catatanGuru;
+                      }
                     }
                   }
                   return task;

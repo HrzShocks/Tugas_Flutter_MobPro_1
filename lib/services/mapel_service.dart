@@ -48,6 +48,19 @@ class MapelService {
     return MapelModel.fromFirestore(doc.data() as Map<String, dynamic>, doc.id);
   }
 
+  // Pantau satu mata pelajaran secara real-time berdasarkan kode
+  Stream<MapelModel?> watchMapelById(String kodeMapel) {
+    final normalized = kodeMapel.trim().toLowerCase();
+    if (normalized.isEmpty) return Stream.value(null);
+    return _mapelRef.doc(normalized).snapshots().map((doc) {
+      if (!doc.exists || doc.data() == null) return null;
+      return MapelModel.fromFirestore(
+        doc.data() as Map<String, dynamic>,
+        doc.id,
+      );
+    });
+  }
+
   // Siswa: Ambil daftar mata pelajaran yang diikuti siswa
   Stream<List<MapelModel>> getMapelSiswa(String siswaId) {
     return _mapelRef

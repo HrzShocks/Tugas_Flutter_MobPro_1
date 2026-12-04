@@ -1,10 +1,14 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../models/mapel_model.dart';
+import '../../models/pengumpulan_model.dart';
 import '../../models/task_model.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/mapel_service.dart';
+import '../../services/submission_service.dart';
+import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
 import '../../widgets/task_card.dart';
@@ -60,17 +64,10 @@ class DashboardScreen extends StatelessWidget {
     String displayName,
     String activeRole,
   ) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('tugas')
-          .where('guru_id', isEqualTo: guruId)
-          .snapshots(),
+    return StreamBuilder<List<TaskModel>>(
+      stream: TaskService().watchTasksByGuru(guruId),
       builder: (context, snapshot) {
-        final docs = snapshot.data?.docs ?? [];
-        final tasks = docs
-            .map((doc) => TaskModel.fromFirestore(
-                doc.data() as Map<String, dynamic>, doc.id))
-            .toList();
+        final tasks = snapshot.data ?? [];
 
         return _buildDashboardContent(
           context: context,
@@ -90,11 +87,8 @@ class DashboardScreen extends StatelessWidget {
     String displayName,
     String activeRole,
   ) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('mata_pelajaran')
-          .where('siswa_ids', arrayContains: siswaId)
-          .snapshots(),
+    return StreamBuilder<List<MapelModel>>(
+      stream: MapelService().getMapelSiswa(siswaId),
       builder: (context, mapelSnap) {
         if (mapelSnap.connectionState == ConnectionState.waiting) {
           return _buildDashboardContent(
@@ -107,8 +101,8 @@ class DashboardScreen extends StatelessWidget {
           );
         }
 
-        final mapelDocs = mapelSnap.data?.docs ?? [];
-        if (mapelDocs.isEmpty) {
+        final mapelList = mapelSnap.data ?? [];
+        if (mapelList.isEmpty) {
           return _buildDashboardContent(
             context: context,
             displayName: displayName,
@@ -119,55 +113,23 @@ class DashboardScreen extends StatelessWidget {
           );
         }
 
-        final kodeMapelList = mapelDocs
-            .map((doc) {
-              final data = doc.data() as Map<String, dynamic>;
-              return (data['kode_mapel'] ?? doc.id)
-                  .toString()
-                  .trim()
-                  .toLowerCase();
-            })
-            .where((k) => k.isNotEmpty)
-            .toSet()
-            .take(30)
-            .toList();
+        final kodeMapelList = mapelList.map((m) => m.kodeMapel).toList();
 
-        if (kodeMapelList.isEmpty) {
-          return _buildDashboardContent(
-            context: context,
-            displayName: displayName,
-            activeRole: activeRole,
-            isSiswa: true,
-            tasks: [],
-            isLoading: false,
-          );
-        }
-
-        return StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance
-              .collection('tugas')
-              .where('mapel_id', whereIn: kodeMapelList)
-              .snapshots(),
+        return StreamBuilder<List<TaskModel>>(
+          stream: TaskService().watchTasksByMapelIds(kodeMapelList),
           builder: (context, tugasSnap) {
-            final tugasDocs = tugasSnap.data?.docs ?? [];
+            final rawTasks = tugasSnap.data ?? [];
 
-            return StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('pengumpulan_tugas')
-                  .where('siswa_id', isEqualTo: siswaId)
-                  .snapshots(),
+            return StreamBuilder<List<PengumpulanModel>>(
+              stream: SubmissionService().watchSubmissionsByStudent(siswaId),
               builder: (context, subSnap) {
-                final submittedIds = <String>{};
-                for (final doc in (subSnap.data?.docs ?? [])) {
-                  final data = doc.data() as Map<String, dynamic>;
-                  final tId = data['tugas_id']?.toString() ?? '';
-                  if (tId.isNotEmpty) submittedIds.add(tId);
-                }
+                final submittedIds = (subSnap.data ?? [])
+                    .map((s) => s.tugasId)
+                    .where((id) => id.isNotEmpty)
+                    .toSet();
 
-                final tasks = tugasDocs.map((doc) {
-                  final task = TaskModel.fromFirestore(
-                      doc.data() as Map<String, dynamic>, doc.id);
-                  if (submittedIds.contains(doc.id) ||
+                final tasks = rawTasks.map((task) {
+                  if ((task.id != null && submittedIds.contains(task.id)) ||
                       task.submittedBy.contains(siswaId)) {
                     task.status = 'Selesai';
                   }
