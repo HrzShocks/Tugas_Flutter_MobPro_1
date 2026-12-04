@@ -5,6 +5,7 @@ import '../screens/task_detail/task_detail_screen.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_palette.dart';
 import 'neo_card.dart';
+import 'tactile_tap.dart';
 
 class TaskCard extends StatelessWidget {
   final TaskModel task;
@@ -62,7 +63,8 @@ class TaskCard extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: GestureDetector(
+      child: TactileTap(
+        semanticLabel: 'Tugas ${task.title}',
         onTap: () {
           Navigator.push(
             context,
@@ -126,13 +128,26 @@ class TaskCard extends StatelessWidget {
                               gradient: _getAccentGradient(),
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: Text(
-                              badgeText,
-                              style: GoogleFonts.inter(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (isDone) ...[
+                                  const Icon(
+                                    Icons.check_rounded,
+                                    size: 12,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Text(
+                                  badgeText,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -157,15 +172,19 @@ class TaskCard extends StatelessWidget {
                             color: accent,
                           ),
                           const SizedBox(width: 5),
-                          Text(
-                            'Tenggat: ${task.deadline}',
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.textSecondary,
+                          Expanded(
+                            child: Text(
+                              'Tenggat: ${task.deadline}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           Icon(
                             Icons.arrow_forward_ios_rounded,
                             size: 13,
