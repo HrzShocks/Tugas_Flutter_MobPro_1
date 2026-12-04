@@ -1,7 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../models/pengumpulan_model.dart';
+import '../../../services/notification_service.dart';
 import '../../../services/submission_service.dart';
 import '../../../utils/app_colors.dart';
 import '../../../widgets/custom_text_field.dart';
@@ -93,6 +95,21 @@ class TaskSubmissionsSheet extends StatelessWidget {
                             nilai: nilaiText,
                             catatanGuru: feedbackController.text.trim(),
                           );
+
+                          // Kirim notifikasi nilai ke siswa (non-blocking)
+                          try {
+                            final guruId =
+                                FirebaseAuth.instance.currentUser?.uid ?? '';
+                            await NotificationService().kirimNotifikasiPenilaian(
+                              siswaId: submission.siswaId,
+                              guruId: guruId,
+                              judulTugas: submission.judulTugas.isNotEmpty
+                                  ? submission.judulTugas
+                                  : 'Tugas',
+                              nilai: nilaiText,
+                              taskId: submission.tugasId,
+                            );
+                          } catch (_) {}
 
                           if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);

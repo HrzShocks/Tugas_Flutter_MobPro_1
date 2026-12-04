@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../models/pengumpulan_model.dart';
 import '../../../models/task_model.dart';
 import '../../../services/auth_service.dart';
+import '../../../services/notification_service.dart';
 import '../../../services/submission_service.dart';
 import '../../../utils/app_colors.dart';
 import '../../../widgets/custom_text_field.dart';
@@ -99,6 +100,18 @@ class _SubmitTaskSheetState extends State<SubmitTaskSheet> {
       );
 
       await SubmissionService().kumpulkanTugas(submission);
+
+      // Kirim notifikasi ke guru pemilik tugas (non-blocking)
+      try {
+        await NotificationService().kirimNotifikasiPengumpulan(
+          guruId: widget.task.teacherId ?? '',
+          siswaId: currentUser.uid,
+          namaSiswa: namaSiswa,
+          judulTugas: widget.task.title,
+          namaMapel: widget.task.subject,
+          taskId: taskId,
+        );
+      } catch (_) {}
 
       if (!mounted) return;
       Navigator.pop(

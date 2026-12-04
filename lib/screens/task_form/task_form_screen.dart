@@ -5,6 +5,7 @@ import '../../models/mapel_model.dart';
 import '../../models/task_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/mapel_service.dart';
+import '../../services/notification_service.dart';
 import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/custom_text_field.dart';
@@ -210,7 +211,19 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
           priority: _selectedPriority,
         );
 
-        await taskService.tambahTugas(newTask);
+        final newTaskId = await taskService.tambahTugas(newTask);
+
+        // Kirim notifikasi tugas baru ke seluruh siswa di kelas (non-blocking)
+        try {
+          await NotificationService().kirimNotifikasiTugasBaru(
+            siswaIds: selectedMapel.siswaIds,
+            guruId: currentUser.uid,
+            namaGuru: teacherName,
+            judulTugas: newTask.title,
+            namaMapel: selectedMapel.namaMapel,
+            taskId: newTaskId,
+          );
+        } catch (_) {}
       }
 
       if (!mounted) return;
