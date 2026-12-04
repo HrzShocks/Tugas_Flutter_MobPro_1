@@ -4,15 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/pengumpulan_model.dart';
 import '../../models/task_model.dart';
-import '../../services/auth_service.dart';
 import '../../services/submission_service.dart';
 import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/status_helpers.dart';
-import '../../widgets/custom_text_field.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/status_badge.dart';
 import '../task_form/task_form_screen.dart';
+import 'widgets/submit_task_sheet.dart';
 import 'widgets/task_discussion_sheet.dart';
 import 'widgets/task_submissions_sheet.dart';
 
@@ -132,159 +131,119 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     }
   }
 
-  void _showSubmitDialog({
+  Future<void> _showSubmitDialog({
     String? initialLink,
     String? initialNote,
-  }) {
-    final linkController =
-        TextEditingController(text: initialLink ?? _task.submissionLink);
-    final noteController = TextEditingController(text: initialNote ?? '');
-    bool isSubmitting = false;
-
-    showModalBottomSheet(
+  }) async {
+    final result = await showModalBottomSheet<SubmitTaskResult>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (modalContext, setSheetState) {
-          return Container(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(modalContext).viewInsets.bottom,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Unggah Tugas',
-                    style: GoogleFonts.outfit(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Masukkan tautan (link) Google Drive, GitHub, atau dokumen hasil tugas Anda.',
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  CustomTextField(
-                    controller: linkController,
-                    label: 'Tautan Tugas',
-                    hint: 'https://drive.google.com/...',
-                    icon: Icons.link_rounded,
-                  ),
-                  const SizedBox(height: 16),
-                  CustomTextField(
-                    controller: noteController,
-                    label: 'Catatan untuk Guru (Opsional)',
-                    hint: 'Contoh: Tugas sudah lengkap beserta lampiran',
-                    icon: Icons.notes_rounded,
-                  ),
-                  const SizedBox(height: 28),
-                  PrimaryButton(
-                    text: isSubmitting ? 'MENGIRIM...' : 'KUMPULKAN TUGAS',
-                    onPressed: () async {
-                      if (isSubmitting) return;
-                      final link = linkController.text.trim();
-                      if (link.isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content:
-                                const Text('Tautan tugas tidak boleh kosong'),
-                            backgroundColor: AppColors.statusBelum,
-                          ),
-                        );
-                        return;
-                      }
+      builder: (_) => SubmitTaskSheet(
+        task: _task,
+        initialLink: initialLink,
+        initialNote: initialNote,
+        formatNow: _formatNow,
+      ),
+    );
 
-                      final currentUser = FirebaseAuth.instance.currentUser;
-                      final taskId = _task.id;
-                      if (currentUser == null || taskId == null) return;
+    if (result == null || !mounted) return;
+    setState(() {
+      _task.status = 'Selesai';
+      _task.submissionLink = result.link;
+      _task.submittedDate = result.waktuKumpul;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          initialLink != null
+              ? 'Pengumpulan tugas berhasil diperbarui!'
+              : 'Tugas berhasil dikumpulkan!',
+        ),
+        backgroundColor: AppColors.statusSelesai,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
 
-                      setSheetState(() => isSubmitting = true);
-
-                      try {
-                        final userProfile =
-                            await AuthService().getCurrentUserProfile();
-                        final namaSiswa = (userProfile != null &&
-                                userProfile.namaLengkap.isNotEmpty)
-                            ? userProfile.namaLengkap
-                            : (currentUser.displayName ?? 'Siswa');
-
-                        final waktuKumpul = _formatNow();
-                        final submission = PengumpulanModel(
-                          id: SubmissionService()
-                              .buildDocId(taskId, currentUser.uid),
-                          tugasId: taskId,
-                          judulTugas: _task.title,
-                          mapelId: _task.subjectCode ?? '',
-                          namaMapel: _task.subject,
-                          kelas: _task.className,
-                          guruId: _task.teacherId ?? '',
-                          siswaId: currentUser.uid,
-                          namaSiswa: namaSiswa,
-                          emailSiswa: currentUser.email ?? '',
-                          tautanTugas: link,
-                          catatanSiswa: noteController.text.trim(),
-                          waktuKumpul: waktuKumpul,
-                          status: 'Dikumpulkan',
-                        );
-
-                        await SubmissionService().kumpulkanTugas(submission);
-
-                        if (sheetContext.mounted) {
-                          Navigator.pop(sheetContext);
-                        }
-                        if (!mounted) return;
-                        setState(() {
-                          _task.status = 'Selesai';
-                          _task.submissionLink = link;
-                          _task.submittedDate = waktuKumpul;
-                        });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Text('Tugas berhasil dikumpulkan!'),
-                            backgroundColor: AppColors.statusSelesai,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      } catch (e) {
-                        if (modalContext.mounted) {
-                          setSheetState(() => isSubmitting = false);
-                        }
-                        if (!mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Gagal mengumpulkan tugas: $e'),
-                            backgroundColor: AppColors.statusBelum,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                ],
+  Future<void> _confirmCancelSubmission(String submissionId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Batalkan Pengumpulan?',
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        content: Text(
+          'Pengumpulan tugas "${_task.title}" akan dihapus dan status kembali menjadi Belum Dikerjakan. Anda tetap bisa mengunggah ulang sebelum tenggat waktu.',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              'TIDAK',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                color: AppColors.textSecondary,
               ),
             ),
-          );
-        },
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.statusBelum,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: Text(
+              'BATALKAN',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
       ),
-    ).whenComplete(() {
-      linkController.dispose();
-      noteController.dispose();
-    });
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await SubmissionService().batalkanPengumpulan(submissionId);
+      if (!mounted) return;
+      setState(() {
+        _task.status = 'Belum Dikerjakan';
+        _task.submissionLink = null;
+        _task.submittedDate = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Pengumpulan tugas berhasil dibatalkan'),
+          backgroundColor: AppColors.statusProses,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membatalkan pengumpulan: $e'),
+          backgroundColor: AppColors.statusBelum,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _showSubmissionsSheet() {
@@ -606,29 +565,64 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           ],
                           if (effectiveGrade == null) ...[
                             const SizedBox(height: 16),
-                            SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton(
-                                onPressed: () => _showSubmitDialog(
-                                  initialLink: effectiveLink,
-                                  initialNote: effectiveNote,
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 12),
-                                  side: BorderSide(color: AppColors.primary),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () => _showSubmitDialog(
+                                      initialLink: effectiveLink,
+                                      initialNote: effectiveNote,
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      side: BorderSide(color: AppColors.primary),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'EDIT TAUTAN',
+                                      style: GoogleFonts.outfit(
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                child: Text(
-                                  'EDIT PENGUMPULAN',
-                                  style: GoogleFonts.outfit(
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.primary,
+                                if (submission.id != null &&
+                                    submission.id!.isNotEmpty) ...[
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: () =>
+                                          _confirmCancelSubmission(
+                                        submission.id!,
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 12,
+                                        ),
+                                        side: BorderSide(
+                                          color: AppColors.statusBelum,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'BATALKAN',
+                                        style: GoogleFonts.outfit(
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.statusBelum,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
+                                ],
+                              ],
                             ),
                           ] else ...[
                             const SizedBox(height: 24),
