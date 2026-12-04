@@ -41,7 +41,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       barrierDismissible: false,
       builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (modalContext, setDialogState) {
             return AlertDialog(
               backgroundColor: AppColors.surface,
               shape: RoundedRectangleBorder(
@@ -131,8 +131,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               'jurusan': majorController.text.trim(),
                             }, SetOptions(merge: true));
 
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext);
+                            }
                             if (!mounted) return;
-                            Navigator.pop(dialogContext);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
@@ -145,7 +147,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                             );
                           } catch (e) {
-                            setDialogState(() => isSaving = false);
+                            if (modalContext.mounted) {
+                              setDialogState(() => isSaving = false);
+                            }
                             if (!mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -179,7 +183,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      nameController.dispose();
+      idController.dispose();
+      schoolController.dispose();
+      majorController.dispose();
+    });
   }
 
   @override
@@ -525,7 +534,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             onPressed: () async {
                               Navigator.pop(dialogContext);
                               await AuthService().logout();
-                              if (!mounted) return;
+                              if (!context.mounted) return;
                               Navigator.pushAndRemoveUntil(
                                 context,
                                 MaterialPageRoute(

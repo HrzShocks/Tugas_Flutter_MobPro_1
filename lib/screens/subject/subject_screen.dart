@@ -150,15 +150,19 @@ class _SubjectScreenState extends State<SubjectScreen> {
                               siswaId: currentUid,
                             );
 
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext);
+                            }
                             if (!mounted) return;
-                            Navigator.pop(dialogContext);
                             _showSnackBar(
                               'Berhasil bergabung ke kelas "${joinedMapel.namaMapel}"',
                               AppColors.statusSelesai,
                             );
                           } catch (e) {
+                            if (dialogContext.mounted) {
+                              setDialogState(() => isJoining = false);
+                            }
                             if (!mounted) return;
-                            setDialogState(() => isJoining = false);
                             _showSnackBar(
                               e.toString().replaceAll('Exception: ', ''),
                               AppColors.statusBelum,

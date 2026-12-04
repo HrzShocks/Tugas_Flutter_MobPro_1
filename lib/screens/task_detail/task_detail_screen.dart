@@ -60,10 +60,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) {
+        builder: (modalContext, setSheetState) {
           return Container(
             padding: EdgeInsets.only(
-              bottom: MediaQuery.of(context).viewInsets.bottom,
+              bottom: MediaQuery.of(modalContext).viewInsets.bottom,
             ),
             decoration: BoxDecoration(
               color: AppColors.surface,
@@ -160,13 +160,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           'submitted_at': FieldValue.serverTimestamp(),
                         }, SetOptions(merge: true));
 
+                        if (sheetContext.mounted) {
+                          Navigator.pop(sheetContext);
+                        }
                         if (!mounted) return;
                         setState(() {
                           widget.task.status = 'Selesai';
                           widget.task.submissionLink = link;
                           widget.task.submittedDate = waktuKumpul;
                         });
-                        Navigator.pop(sheetContext);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: const Text('Tugas berhasil dikumpulkan!'),
@@ -175,7 +177,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           ),
                         );
                       } catch (e) {
-                        setSheetState(() => isSubmitting = false);
+                        if (modalContext.mounted) {
+                          setSheetState(() => isSubmitting = false);
+                        }
                         if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -193,7 +197,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           );
         },
       ),
-    );
+    ).whenComplete(() {
+      linkController.dispose();
+      noteController.dispose();
+    });
   }
 
   void _showSubmissionsSheet() {
@@ -492,7 +499,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) {
+        builder: (modalContext, setDialogState) {
           return AlertDialog(
             backgroundColor: AppColors.surface,
             shape: RoundedRectangleBorder(
@@ -564,8 +571,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             'graded_at': FieldValue.serverTimestamp(),
                           });
 
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext);
+                          }
                           if (!mounted) return;
-                          Navigator.pop(dialogContext);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
@@ -575,7 +584,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             ),
                           );
                         } catch (e) {
-                          setDialogState(() => isSaving = false);
+                          if (modalContext.mounted) {
+                            setDialogState(() => isSaving = false);
+                          }
                           if (!mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -603,7 +614,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           );
         },
       ),
-    );
+    ).whenComplete(() {
+      gradeController.dispose();
+      feedbackController.dispose();
+    });
   }
 
   void _showDiscussionSheet() {
@@ -820,7 +834,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
                                   messageController.clear();
                                 } finally {
-                                  setSheetState(() => isSending = false);
+                                  if (context.mounted) {
+                                    setSheetState(() => isSending = false);
+                                  }
                                 }
                               },
                         style: IconButton.styleFrom(
@@ -837,7 +853,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           );
         },
       ),
-    );
+    ).whenComplete(messageController.dispose);
   }
 
   @override
