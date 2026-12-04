@@ -11,6 +11,7 @@ import '../../services/submission_service.dart';
 import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/task_card.dart';
+import '../subject_form/subject_form_screen.dart';
 
 class SubjectDetailScreen extends StatefulWidget {
   final MapelModel subject;
@@ -47,25 +48,209 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
     super.dispose();
   }
 
+  void _showSnackBar(String message, Color backgroundColor) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+        ),
+        backgroundColor: backgroundColor,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteSubject(MapelModel subject) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Hapus Mata Pelajaran?',
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        content: Text(
+          'Mata pelajaran "${subject.namaMapel}" (${subject.kelas}) akan dihapus dari daftar kelas Anda. Tindakan ini tidak dapat dibatalkan.',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              'BATAL',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.statusBelum,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: Text(
+              'HAPUS',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await MapelService().hapusMataPelajaran(subject.kodeMapel);
+      if (!mounted) return;
+      _showSnackBar(
+        'Mata pelajaran "${subject.namaMapel}" berhasil dihapus',
+        AppColors.statusSelesai,
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      _showSnackBar('Gagal menghapus mata pelajaran: $e', AppColors.statusBelum);
+    }
+  }
+
+  Future<void> _confirmLeaveClass(MapelModel subject, String siswaId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Keluar dari Kelas?',
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        content: Text(
+          'Anda akan keluar dari kelas "${subject.namaMapel}" (${subject.kelas}). Anda tetap bisa bergabung kembali nanti memakai kode kelas.',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              'BATAL',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.statusBelum,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: Text(
+              'KELUAR',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await MapelService().keluarKelas(
+        kodeKelas: subject.kodeMapel,
+        siswaId: siswaId,
+      );
+      if (!mounted) return;
+      _showSnackBar(
+        'Berhasil keluar dari kelas "${subject.namaMapel}"',
+        AppColors.statusSelesai,
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      _showSnackBar('Gagal keluar dari kelas: $e', AppColors.statusBelum);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail Mata Pelajaran'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: StreamBuilder<MapelModel?>(
-        stream: MapelService().watchMapelById(widget.subject.kodeMapel),
-        builder: (context, mapelSnap) {
-          final liveSubject = mapelSnap.data ?? widget.subject;
-          final siswaIds = liveSubject.siswaIds;
+    return StreamBuilder<MapelModel?>(
+      stream: MapelService().watchMapelById(widget.subject.kodeMapel),
+      builder: (context, mapelSnap) {
+        final liveSubject = mapelSnap.data ?? widget.subject;
+        final siswaIds = liveSubject.siswaIds;
 
-          return StreamBuilder<List<TaskModel>>(
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Detail Mata Pelajaran'),
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+              onPressed: () => Navigator.pop(context),
+            ),
+            actions: [
+              if (!_isSiswa) ...[
+                IconButton(
+                  tooltip: 'Edit Mata Pelajaran',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            SubjectFormScreen(mapelToEdit: liveSubject),
+                      ),
+                    );
+                  },
+                ),
+                IconButton(
+                  tooltip: 'Hapus Mata Pelajaran',
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.statusBelum,
+                  ),
+                  onPressed: () => _confirmDeleteSubject(liveSubject),
+                ),
+              ] else if (currentUid.isNotEmpty) ...[
+                IconButton(
+                  tooltip: 'Keluar dari Kelas',
+                  icon: Icon(
+                    Icons.logout_rounded,
+                    color: AppColors.statusBelum,
+                  ),
+                  onPressed: () => _confirmLeaveClass(liveSubject, currentUid),
+                ),
+              ],
+            ],
+          ),
+          body: StreamBuilder<List<TaskModel>>(
             stream: TaskService().watchTasksByMapel(liveSubject.kodeMapel),
             builder: (context, tugasSnap) {
               final rawTasks = tugasSnap.data ?? [];
@@ -336,9 +521,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                 },
               );
             },
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 

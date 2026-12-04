@@ -61,6 +61,38 @@ class MapelService {
     });
   }
 
+  // Guru: Perbarui data mata pelajaran yang sudah ada
+  Future<void> updateMataPelajaran({
+    required String kodeMapel,
+    required String namaMapel,
+    required String kelas,
+    required String jurusan,
+  }) async {
+    final kode = kodeMapel.trim().toLowerCase();
+    await _mapelRef.doc(kode).update({
+      'nama_mapel': namaMapel.trim(),
+      'kelas': kelas.trim(),
+      'jurusan': jurusan.trim(),
+    });
+  }
+
+  // Guru: Hapus mata pelajaran berdasarkan kode mapel
+  Future<void> hapusMataPelajaran(String kodeMapel) async {
+    final kode = kodeMapel.trim().toLowerCase();
+    await _mapelRef.doc(kode).delete();
+  }
+
+  // Siswa: Keluar dari kelas berdasarkan kode mapel
+  Future<void> keluarKelas({
+    required String kodeKelas,
+    required String siswaId,
+  }) async {
+    final kode = kodeKelas.trim().toLowerCase();
+    await _mapelRef.doc(kode).update({
+      'siswa_ids': FieldValue.arrayRemove([siswaId]),
+    });
+  }
+
   // Siswa: Ambil daftar mata pelajaran yang diikuti siswa
   Stream<List<MapelModel>> getMapelSiswa(String siswaId) {
     return _mapelRef
