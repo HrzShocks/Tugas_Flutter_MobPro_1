@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../models/task_model.dart';
+import '../../models/mapel_model.dart';
 import '../../services/mapel_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/custom_text_field.dart';
@@ -24,7 +24,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
   final _searchController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   String _searchQuery = '';
-  List<SubjectModel> _currentSubjects = [];
+  List<MapelModel> _currentSubjects = [];
 
   final List<Color> _cardAccentColors = const [
     Color(0xFF3B82F6),
@@ -129,7 +129,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                           }
 
                           final alreadyJoined = _currentSubjects.any(
-                            (s) => s.code.toLowerCase() == code,
+                            (s) => s.kodeMapel.toLowerCase() == code,
                           );
 
                           if (alreadyJoined) {
@@ -338,16 +338,16 @@ class _SubjectScreenState extends State<SubjectScreen> {
 
                   final docs = snapshot.data?.docs ?? [];
                   _currentSubjects = docs
-                      .map((doc) => SubjectModel.fromFirestore(
+                      .map((doc) => MapelModel.fromFirestore(
                           doc.data() as Map<String, dynamic>, doc.id))
                       .toList();
 
                   final filteredSubjects = _currentSubjects.where((s) {
                     if (_searchQuery.isEmpty) return true;
                     final query = _searchQuery.toLowerCase();
-                    return s.name.toLowerCase().contains(query) ||
-                        s.code.toLowerCase().contains(query) ||
-                        s.className.toLowerCase().contains(query);
+                    return s.namaMapel.toLowerCase().contains(query) ||
+                        s.kodeMapel.toLowerCase().contains(query) ||
+                        s.kelas.toLowerCase().contains(query);
                   }).toList();
 
                   if (filteredSubjects.isEmpty) {
@@ -423,7 +423,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                             final data = doc.data() as Map<String, dynamic>;
                             return (data['mapel_id'] ??
                                     data['subjectCode']) ==
-                                subject.code;
+                                subject.kodeMapel;
                           }).length;
 
                           return GestureDetector(
@@ -474,7 +474,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              subject.name,
+                                              subject.namaMapel,
                                               style: GoogleFonts.outfit(
                                                 fontSize: 18,
                                                 fontWeight: FontWeight.bold,
@@ -484,8 +484,8 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                             const SizedBox(height: 4),
                                             Text(
                                               isSiswa
-                                                  ? 'Guru: ${subject.teacher}'
-                                                  : '${subject.studentIds.length} Siswa • $taskCount Tugas',
+                                                  ? 'Guru: ${subject.namaGuru}'
+                                                  : '${subject.siswaIds.length} Siswa • $taskCount Tugas',
                                               style: GoogleFonts.inter(
                                                 fontSize: 13,
                                                 color: AppColors.textSecondary,
@@ -508,14 +508,14 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                     children: [
                                       _buildMiniChip(
                                         icon: Icons.meeting_room_rounded,
-                                        label: subject.className,
+                                        label: subject.kelas,
                                         color: accentColor,
                                       ),
-                                      if (subject.major.isNotEmpty) ...[
+                                      if (subject.jurusan.isNotEmpty) ...[
                                         const SizedBox(width: 8),
                                         _buildMiniChip(
                                           icon: Icons.school_rounded,
-                                          label: subject.major,
+                                          label: subject.jurusan,
                                           color: AppColors.textSecondary,
                                         ),
                                       ],
@@ -524,9 +524,9 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                         InkWell(
                                           onTap: () {
                                             Clipboard.setData(ClipboardData(
-                                                text: subject.code));
+                                                text: subject.kodeMapel));
                                             _showSnackBar(
-                                              'Kode kelas "${subject.code}" disalin',
+                                              'Kode kelas "${subject.kodeMapel}" disalin',
                                               AppColors.statusSelesai,
                                             );
                                           },
@@ -545,7 +545,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 Text(
-                                                  subject.code,
+                                                  subject.kodeMapel,
                                                   style: GoogleFonts.outfit(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.bold,

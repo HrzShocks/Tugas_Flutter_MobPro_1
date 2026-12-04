@@ -3,12 +3,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../models/mapel_model.dart';
 import '../../models/task_model.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/task_card.dart';
 
 class SubjectDetailScreen extends StatefulWidget {
-  final SubjectModel subject;
+  final MapelModel subject;
   final String role;
 
   const SubjectDetailScreen({
@@ -57,17 +58,20 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
       body: StreamBuilder<DocumentSnapshot>(
         stream: FirebaseFirestore.instance
             .collection('mata_pelajaran')
-            .doc(widget.subject.code)
+            .doc(widget.subject.kodeMapel)
             .snapshots(),
         builder: (context, mapelSnap) {
           final mapelData =
-              mapelSnap.data?.data() as Map<String, dynamic>? ?? {};
-          final siswaIds = List<String>.from(mapelData['siswa_ids'] ?? []);
+              mapelSnap.data?.data() as Map<String, dynamic>?;
+          final liveSubject = mapelData != null
+              ? MapelModel.fromFirestore(mapelData, widget.subject.kodeMapel)
+              : widget.subject;
+          final siswaIds = liveSubject.siswaIds;
 
           return StreamBuilder<QuerySnapshot>(
             stream: FirebaseFirestore.instance
                 .collection('tugas')
-                .where('mapel_id', isEqualTo: widget.subject.code)
+                .where('mapel_id', isEqualTo: liveSubject.kodeMapel)
                 .snapshots(),
             builder: (context, tugasSnap) {
               final tugasDocs = tugasSnap.data?.docs ?? [];
@@ -80,7 +84,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                         .snapshots()
                     : FirebaseFirestore.instance
                         .collection('pengumpulan_tugas')
-                        .where('mapel_id', isEqualTo: widget.subject.code)
+                        .where('mapel_id', isEqualTo: liveSubject.kodeMapel)
                         .snapshots(),
                 builder: (context, subSnap) {
                   final subDocs = subSnap.data?.docs ?? [];
@@ -155,7 +159,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        widget.subject.name,
+                                        liveSubject.namaMapel,
                                         style: GoogleFonts.outfit(
                                           fontSize: 22,
                                           fontWeight: FontWeight.bold,
@@ -164,7 +168,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'Guru: ${widget.subject.teacher}',
+                                        'Guru: ${liveSubject.namaGuru}',
                                         style: GoogleFonts.inter(
                                           fontSize: 14,
                                           color: AppColors.textSecondary,
@@ -178,7 +182,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                               color: AppColors.primary),
                                           const SizedBox(width: 4),
                                           Text(
-                                            'Kelas: ${widget.subject.className}',
+                                            'Kelas: ${liveSubject.kelas}',
                                             style: GoogleFonts.inter(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
@@ -186,7 +190,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                             ),
                                           ),
                                           if (!_isSiswa &&
-                                              widget.subject.major
+                                              liveSubject.jurusan
                                                   .isNotEmpty) ...[
                                             const SizedBox(width: 12),
                                             Icon(Icons.school_rounded,
@@ -195,7 +199,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                             const SizedBox(width: 4),
                                             Flexible(
                                               child: Text(
-                                                widget.subject.major,
+                                                liveSubject.jurusan,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: GoogleFonts.inter(
                                                   fontSize: 13,
@@ -240,7 +244,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                           ),
                                         ),
                                         Text(
-                                          widget.subject.code,
+                                          liveSubject.kodeMapel,
                                           style: GoogleFonts.outfit(
                                             fontSize: 18,
                                             fontWeight: FontWeight.bold,
@@ -255,7 +259,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                           color: AppColors.primary),
                                       onPressed: () {
                                         Clipboard.setData(ClipboardData(
-                                            text: widget.subject.code));
+                                            text: liveSubject.kodeMapel));
                                         ScaffoldMessenger.of(context)
                                             .showSnackBar(
                                           SnackBar(
@@ -359,7 +363,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'Belum ada siswa yang bergabung.\nBagikan kode kelas "${widget.subject.code}" kepada siswa.',
+            'Belum ada siswa yang bergabung.\nBagikan kode kelas "${widget.subject.kodeMapel}" kepada siswa.',
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(color: AppColors.textSecondary),
           ),
