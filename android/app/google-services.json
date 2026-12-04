@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "179403134010",
+    "project_id": "absensi-11a9f",
+    "storage_bucket": "absensi-11a9f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:179403134010:android:3ac8b45c8e6e660432d103",
+        "android_client_info": {
+          "package_name": "com.example.tugasku_flutter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHXFGIKB9ga2Ox1lYqkfngFQAmbIgkMmM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

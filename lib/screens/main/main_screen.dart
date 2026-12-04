@@ -1,10 +1,13 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/app_palette.dart';
 import '../dashboard/dashboard_screen.dart';
-import '../task_list/task_list_screen.dart';
-import '../subject/subject_screen.dart';
 import '../history/history_screen.dart';
 import '../profile/profile_screen.dart';
+import '../subject/subject_screen.dart';
+import '../task_list/task_list_screen.dart';
 
 class MainScreen extends StatefulWidget {
   final String role;
@@ -15,90 +18,132 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _currentIndex = 0;
-
-  late final List<Widget> _screens;
+  int _selectedIndex = 0;
 
   @override
-  void initState() {
-    super.initState();
-    _screens = [
+  Widget build(BuildContext context) {
+    final pages = [
       DashboardScreen(role: widget.role),
       TaskListScreen(role: widget.role),
       SubjectScreen(role: widget.role),
       HistoryScreen(role: widget.role),
       ProfileScreen(role: widget.role),
     ];
-  }
 
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
-      extendBody: true, // For floating bottom nav bar
-      body: _screens[_currentIndex],
-      bottomNavigationBar: Container(
-        margin: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(30),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadowColor,
-              blurRadius: 20,
-              offset: Offset(0, 10),
+      extendBody: true,
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: pages,
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(30),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppPalette.cardSurface.withValues(alpha: 0.88),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: AppPalette.isDark
+                        ? Colors.white.withValues(alpha: 0.12)
+                        : AppPalette.indigo.withValues(alpha: 0.15),
+                    width: 1.2,
+                  ),
+                  boxShadow: AppPalette.cardShadow,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _buildNavItem(
+                      index: 0,
+                      label: 'Beranda',
+                      activeIcon: Icons.home_rounded,
+                      inactiveIcon: Icons.home_outlined,
+                    ),
+                    _buildNavItem(
+                      index: 1,
+                      label: 'Tugas',
+                      activeIcon: Icons.assignment_rounded,
+                      inactiveIcon: Icons.assignment_outlined,
+                    ),
+                    _buildNavItem(
+                      index: 2,
+                      label: 'Pelajaran',
+                      activeIcon: Icons.menu_book_rounded,
+                      inactiveIcon: Icons.menu_book_outlined,
+                    ),
+                    _buildNavItem(
+                      index: 3,
+                      label: 'Riwayat',
+                      activeIcon: Icons.history_rounded,
+                      inactiveIcon: Icons.history_toggle_off_rounded,
+                    ),
+                    _buildNavItem(
+                      index: 4,
+                      label: 'Profil',
+                      activeIcon: Icons.person_rounded,
+                      inactiveIcon: Icons.person_outline_rounded,
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
-          child: BottomNavigationBar(
-            currentIndex: _currentIndex,
-            onTap: (index) => setState(() => _currentIndex = index),
-            showSelectedLabels: true,
-            showUnselectedLabels: true,
-            selectedItemColor: AppColors.primary,
-            unselectedItemColor: AppColors.textLight,
-            selectedLabelStyle: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-            ),
-            unselectedLabelStyle: const TextStyle(fontSize: 10),
-            type: BottomNavigationBarType.fixed,
-            items: [
-              _buildNavItem(Icons.home_rounded, 0, 'Beranda'),
-              _buildNavItem(Icons.assignment_rounded, 1, 'Tugas'),
-              _buildNavItem(Icons.library_books_rounded, 2, 'Pelajaran'),
-              _buildNavItem(Icons.history_rounded, 3, 'Riwayat'),
-              _buildNavItem(Icons.person_rounded, 4, 'Profil'),
-            ],
           ),
         ),
       ),
     );
   }
 
-  BottomNavigationBarItem _buildNavItem(
-    IconData icon,
-    int index,
-    String label,
-  ) {
-    final isSelected = _currentIndex == index;
-    return BottomNavigationBarItem(
-      icon: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary.withValues(alpha: 0.1)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
+  Widget _buildNavItem({
+    required int index,
+    required String label,
+    required IconData activeIcon,
+    required IconData inactiveIcon,
+  }) {
+    final isSelected = _selectedIndex == index;
+
+    return GestureDetector(
+      onTap: () => setState(() => _selectedIndex = index),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.symmetric(
+          horizontal: isSelected ? 14 : 10,
+          vertical: 8,
         ),
-        child: Icon(
-          icon,
-          color: isSelected ? AppColors.primary : AppColors.textLight,
+        decoration: BoxDecoration(
+          gradient: isSelected ? AppPalette.buttonGradient : null,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow:
+              isSelected ? AppPalette.glowShadow(AppPalette.indigo) : null,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isSelected ? activeIcon : inactiveIcon,
+              size: 22,
+              color: isSelected ? Colors.white : AppColors.textSecondary,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? Colors.white : AppColors.textSecondary,
+              ),
+            ),
+          ],
         ),
       ),
-      label: label,
     );
   }
 }

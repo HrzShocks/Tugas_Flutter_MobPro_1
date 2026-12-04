@@ -1,5 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../services/auth_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/primary_button.dart';
@@ -15,7 +17,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  String _selectedRole = 'Siswa'; // Default role
+  String _selectedRole = 'Siswa'; // Default role ('Siswa' atau 'Guru')
+  bool _isLoading = false;
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -27,26 +30,98 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleLogin() {
-    if (_formKey.currentState!.validate()) {
-      // Navigate to MainScreen passing the selected role
+  String _getFirebaseErrorMessage(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'user-not-found':
+      case 'invalid-credential':
+        return 'Email atau password salah. Pastikan akun sudah terdaftar.';
+      case 'wrong-password':
+        return 'Password yang Anda masukkan salah.';
+      case 'invalid-email':
+        return 'Format email tidak valid. Gunakan alamat email yang terdaftar.';
+      case 'user-disabled':
+        return 'Akun ini telah dinonaktifkan.';
+      case 'network-request-failed':
+        return 'Koneksi internet bermasalah. Periksa jaringan Anda.';
+      default:
+        return e.message ?? 'Terjadi kesalahan saat masuk.';
+    }
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+        ),
+        backgroundColor: AppColors.statusBelum,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleLogin() async {
+    if (_isLoading) return;
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      await AuthService().loginWithEmail(
+        email: _usernameController.text.trim(),
+        password: _passwordController.text,
+        selectedRole: _selectedRole.toLowerCase(), // 'siswa' atau 'guru'
+      );
+
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
           builder: (context) => MainScreen(role: _selectedRole),
         ),
       );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      _showErrorSnackBar(_getFirebaseErrorMessage(e));
+    } catch (e) {
+      if (!mounted) return;
+      _showErrorSnackBar(e.toString().replaceAll('Exception: ', ''));
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
-  void _handleGoogleLogin() {
-    // Navigate directly without form validation
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => MainScreen(role: _selectedRole),
-      ),
-    );
+  Future<void> _handleGoogleLogin() async {
+    if (_isLoading) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      await AuthService().signInWithGoogle(
+        selectedRole: _selectedRole.toLowerCase(), // 'siswa' atau 'guru'
+      );
+
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MainScreen(role: _selectedRole),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _showErrorSnackBar(e.toString().replaceAll('Exception: ', ''));
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -76,7 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.primary.withOpacity(0.3),
+                              color: AppColors.primary.withValues(alpha: 0.3),
                               blurRadius: 12,
                               offset: const Offset(0, 4),
                             ),
@@ -124,18 +199,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 40),
-                  
+
                   // Login Form Card
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(24),
-                      boxShadow:  [
+                      boxShadow: [
                         BoxShadow(
                           color: AppColors.shadowColor,
                           blurRadius: 24,
-                          offset: Offset(0, 12),
+                          offset: const Offset(0, 12),
                         ),
                       ],
                     ),
@@ -145,12 +220,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           CustomTextField(
                             controller: _usernameController,
-                            label: 'Username / Email',
-                            hint: 'Masukkan username atau email',
+                            label: 'Email',
+                            hint: 'Masukkan email Anda',
                             icon: Icons.person_outline_rounded,
+                            keyboardType: TextInputType.emailAddress,
                             validator: (value) {
                               if (value == null || value.trim().isEmpty) {
-                                return 'Username tidak boleh kosong';
+                                return 'Email tidak boleh kosong';
                               }
                               return null;
                             },
@@ -175,7 +251,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             },
                           ),
                           const SizedBox(height: 24),
-                          
+
                           // Segmented Control for Role
                           Container(
                             padding: const EdgeInsets.all(4),
@@ -191,10 +267,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               ],
                             ),
                           ),
-                          
+
                           const SizedBox(height: 32),
                           PrimaryButton(
-                            text: 'MASUK',
+                            text: _isLoading ? 'MEMPROSES...' : 'MASUK',
                             onPressed: _handleLogin,
                           ),
                           const SizedBox(height: 24),
@@ -202,7 +278,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             children: [
                               Expanded(child: Divider(color: AppColors.border)),
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
                                 child: Text(
                                   'Atau masuk dengan',
                                   style: GoogleFonts.inter(
@@ -218,9 +295,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: OutlinedButton(
-                              onPressed: _handleGoogleLogin,
+                              onPressed:
+                                  _isLoading ? null : _handleGoogleLogin,
                               style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 16),
                                 side: BorderSide(color: AppColors.border),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
@@ -252,13 +331,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 24),
                   TextButton(
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const ForgotPasswordScreen()),
+                        MaterialPageRoute(
+                            builder: (context) => const ForgotPasswordScreen()),
                       );
                     },
                     child: Text(
@@ -280,7 +360,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         onTap: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (context) => const RegisterScreen()),
+                            MaterialPageRoute(
+                                builder: (context) => const RegisterScreen()),
                           );
                         },
                         child: Text(
@@ -306,7 +387,11 @@ class _LoginScreenState extends State<LoginScreen> {
     final isSelected = _selectedRole == role;
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() => _selectedRole = role),
+        onTap: () {
+          if (!_isLoading) {
+            setState(() => _selectedRole = role);
+          }
+        },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 12),
