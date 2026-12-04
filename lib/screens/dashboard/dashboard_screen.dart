@@ -119,7 +119,7 @@ class DashboardScreen extends StatelessWidget {
           );
         }
 
-        final kodeMapelSet = mapelDocs
+        final kodeMapelList = mapelDocs
             .map((doc) {
               final data = doc.data() as Map<String, dynamic>;
               return (data['kode_mapel'] ?? doc.id)
@@ -128,19 +128,28 @@ class DashboardScreen extends StatelessWidget {
                   .toLowerCase();
             })
             .where((k) => k.isNotEmpty)
-            .toSet();
+            .toSet()
+            .take(30)
+            .toList();
+
+        if (kodeMapelList.isEmpty) {
+          return _buildDashboardContent(
+            context: context,
+            displayName: displayName,
+            activeRole: activeRole,
+            isSiswa: true,
+            tasks: [],
+            isLoading: false,
+          );
+        }
 
         return StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance.collection('tugas').snapshots(),
+          stream: FirebaseFirestore.instance
+              .collection('tugas')
+              .where('mapel_id', whereIn: kodeMapelList)
+              .snapshots(),
           builder: (context, tugasSnap) {
-            final tugasDocs = (tugasSnap.data?.docs ?? []).where((doc) {
-              final data = doc.data() as Map<String, dynamic>;
-              final mapelId = (data['mapel_id'] ?? data['subjectCode'] ?? '')
-                  .toString()
-                  .trim()
-                  .toLowerCase();
-              return kodeMapelSet.contains(mapelId);
-            }).toList();
+            final tugasDocs = tugasSnap.data?.docs ?? [];
 
             return StreamBuilder<QuerySnapshot>(
               stream: FirebaseFirestore.instance

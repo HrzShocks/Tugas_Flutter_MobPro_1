@@ -603,7 +603,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           return _renderStatsCard(0, 0, 0);
         }
 
-        final kodeMapelList = mapelDocs.map((doc) => doc.id).toList();
+        final kodeMapelList = mapelDocs
+            .map((doc) {
+              final data = doc.data() as Map<String, dynamic>;
+              return (data['kode_mapel'] ?? doc.id)
+                  .toString()
+                  .trim()
+                  .toLowerCase();
+            })
+            .where((kode) => kode.isNotEmpty)
+            .toSet()
+            .take(30)
+            .toList();
+
+        if (kodeMapelList.isEmpty) {
+          return _renderStatsCard(0, 0, 0);
+        }
 
         return StreamBuilder<QuerySnapshot>(
           stream: FirebaseFirestore.instance

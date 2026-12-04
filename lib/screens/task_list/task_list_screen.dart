@@ -364,7 +364,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
           );
         }
 
-        final kodeMapelSet = mapelDocs
+        final kodeMapelList = mapelDocs
             .map((doc) {
               final data = doc.data() as Map<String, dynamic>;
               return (data['kode_mapel'] ?? doc.id)
@@ -373,23 +373,28 @@ class _TaskListScreenState extends State<TaskListScreen> {
                   .toLowerCase();
             })
             .where((kode) => kode.isNotEmpty)
-            .toSet();
+            .toSet()
+            .take(30)
+            .toList();
+
+        if (kodeMapelList.isEmpty) {
+          return _buildEmptyState(
+            'Belum Bergabung ke Kelas',
+            'Gabung kelas terlebih dahulu di menu Pelajaran agar tugas dari guru muncul di sini.',
+          );
+        }
 
         return StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance.collection('tugas').snapshots(),
+          stream: FirebaseFirestore.instance
+              .collection('tugas')
+              .where('mapel_id', whereIn: kodeMapelList)
+              .snapshots(),
           builder: (context, tugasSnap) {
             if (tugasSnap.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             }
 
-            final tugasDocs = (tugasSnap.data?.docs ?? []).where((doc) {
-              final data = doc.data() as Map<String, dynamic>;
-              final mapelId = (data['mapel_id'] ?? data['subjectCode'] ?? '')
-                  .toString()
-                  .trim()
-                  .toLowerCase();
-              return kodeMapelSet.contains(mapelId);
-            }).toList();
+            final tugasDocs = tugasSnap.data?.docs ?? [];
 
             return StreamBuilder<QuerySnapshot>(
               stream: FirebaseFirestore.instance
