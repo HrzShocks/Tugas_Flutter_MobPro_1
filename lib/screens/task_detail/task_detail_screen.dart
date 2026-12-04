@@ -1,16 +1,20 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../models/pengumpulan_model.dart';
 import '../../models/task_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/submission_service.dart';
+import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/status_helpers.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/status_badge.dart';
 import '../task_form/task_form_screen.dart';
+import 'widgets/task_discussion_sheet.dart';
+import 'widgets/task_submissions_sheet.dart';
 
 class TaskDetailScreen extends StatefulWidget {
   final TaskModel task;
@@ -23,27 +27,109 @@ class TaskDetailScreen extends StatefulWidget {
 }
 
 class _TaskDetailScreenState extends State<TaskDetailScreen> {
+  late TaskModel _task;
+
   bool get _isSiswa => widget.role.toLowerCase() == 'siswa';
 
+  @override
+  void initState() {
+    super.initState();
+    _task = widget.task;
+  }
+
   String _formatNow() {
-    const months = [
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember'
-    ];
     final now = DateTime.now();
     final hour = now.hour.toString().padLeft(2, '0');
     final minute = now.minute.toString().padLeft(2, '0');
-    return '${now.day.toString().padLeft(2, '0')} ${months[now.month - 1]} ${now.year}, $hour:$minute WIB';
+    return '${TaskModel.formatIndonesianDate(now)}, $hour:$minute WIB';
+  }
+
+  Future<void> _refreshTask() async {
+    final taskId = _task.id;
+    if (taskId == null || taskId.isEmpty) return;
+    final fresh = await TaskService().getTaskById(taskId);
+    if (fresh != null && mounted) {
+      setState(() => _task = fresh);
+    }
+  }
+
+  Future<void> _confirmDeleteTask() async {
+    final taskId = _task.id;
+    if (taskId == null || taskId.isEmpty) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Hapus Tugas?',
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        content: Text(
+          'Tugas "${_task.title}" akan dihapus secara permanen dari mata pelajaran ${_task.subject}. Tindakan ini tidak dapat dibatalkan.',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(
+              'BATAL',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.statusBelum,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: Text(
+              'HAPUS',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await TaskService().hapusTugas(taskId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Tugas "${_task.title}" berhasil dihapus'),
+          backgroundColor: AppColors.statusSelesai,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menghapus tugas: $e'),
+          backgroundColor: AppColors.statusBelum,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _showSubmitDialog({
@@ -51,7 +137,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     String? initialNote,
   }) {
     final linkController =
-        TextEditingController(text: initialLink ?? widget.task.submissionLink);
+        TextEditingController(text: initialLink ?? _task.submissionLink);
     final noteController = TextEditingController(text: initialNote ?? '');
     bool isSubmitting = false;
 
@@ -124,7 +210,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       }
 
                       final currentUser = FirebaseAuth.instance.currentUser;
-                      final taskId = widget.task.id;
+                      final taskId = _task.id;
                       if (currentUser == null || taskId == null) return;
 
                       setSheetState(() => isSubmitting = true);
@@ -138,36 +224,34 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             : (currentUser.displayName ?? 'Siswa');
 
                         final waktuKumpul = _formatNow();
-                        final docId = '${taskId}_${currentUser.uid}';
+                        final submission = PengumpulanModel(
+                          id: SubmissionService()
+                              .buildDocId(taskId, currentUser.uid),
+                          tugasId: taskId,
+                          judulTugas: _task.title,
+                          mapelId: _task.subjectCode ?? '',
+                          namaMapel: _task.subject,
+                          kelas: _task.className,
+                          guruId: _task.teacherId ?? '',
+                          siswaId: currentUser.uid,
+                          namaSiswa: namaSiswa,
+                          emailSiswa: currentUser.email ?? '',
+                          tautanTugas: link,
+                          catatanSiswa: noteController.text.trim(),
+                          waktuKumpul: waktuKumpul,
+                          status: 'Dikumpulkan',
+                        );
 
-                        await FirebaseFirestore.instance
-                            .collection('pengumpulan_tugas')
-                            .doc(docId)
-                            .set({
-                          'tugas_id': taskId,
-                          'judul_tugas': widget.task.title,
-                          'mapel_id': widget.task.subjectCode,
-                          'nama_mapel': widget.task.subject,
-                          'kelas': widget.task.className,
-                          'guru_id': widget.task.teacherId,
-                          'siswa_id': currentUser.uid,
-                          'nama_siswa': namaSiswa,
-                          'email_siswa': currentUser.email ?? '',
-                          'tautan_tugas': link,
-                          'catatan_siswa': noteController.text.trim(),
-                          'waktu_kumpul': waktuKumpul,
-                          'status': 'Dikumpulkan',
-                          'submitted_at': FieldValue.serverTimestamp(),
-                        }, SetOptions(merge: true));
+                        await SubmissionService().kumpulkanTugas(submission);
 
                         if (sheetContext.mounted) {
                           Navigator.pop(sheetContext);
                         }
                         if (!mounted) return;
                         setState(() {
-                          widget.task.status = 'Selesai';
-                          widget.task.submissionLink = link;
-                          widget.task.submittedDate = waktuKumpul;
+                          _task.status = 'Selesai';
+                          _task.submissionLink = link;
+                          _task.submittedDate = waktuKumpul;
                         });
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -204,692 +288,57 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   void _showSubmissionsSheet() {
-    final taskId = widget.task.id ?? '';
+    final taskId = _task.id ?? '';
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.75,
-          minChildSize: 0.5,
-          maxChildSize: 0.95,
-          builder: (context, scrollController) {
-            return Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: Column(
-                children: [
-                  const SizedBox(height: 12),
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Hasil Tugas Siswa',
-                          style: GoogleFonts.outfit(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Divider(color: AppColors.divider, height: 1),
-                  Expanded(
-                    child: StreamBuilder<QuerySnapshot>(
-                      stream: FirebaseFirestore.instance
-                          .collection('pengumpulan_tugas')
-                          .where('tugas_id', isEqualTo: taskId)
-                          .snapshots(),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return const Center(
-                              child: CircularProgressIndicator());
-                        }
-
-                        final docs = snapshot.data?.docs ?? [];
-                        if (docs.isEmpty) {
-                          return Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text(
-                                'Belum ada siswa yang mengumpulkan tugas ini.',
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.inter(
-                                    color: AppColors.textSecondary),
-                              ),
-                            ),
-                          );
-                        }
-
-                        return ListView.separated(
-                          controller: scrollController,
-                          padding: const EdgeInsets.all(24),
-                          itemCount: docs.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 16),
-                          itemBuilder: (context, index) {
-                            final doc = docs[index];
-                            final data = doc.data() as Map<String, dynamic>;
-                            final namaSiswa =
-                                data['nama_siswa']?.toString() ?? 'Siswa';
-                            final tautan =
-                                data['tautan_tugas']?.toString() ?? '-';
-                            final catatanSiswa =
-                                data['catatan_siswa']?.toString() ?? '';
-                            final waktuKumpul =
-                                data['waktu_kumpul']?.toString() ?? '';
-                            final nilai = data['nilai']?.toString();
-                            final catatanGuru =
-                                data['catatan_guru']?.toString() ?? '';
-
-                            return Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: AppColors.background,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 18,
-                                        backgroundColor: AppColors.primaryLight,
-                                        child: Icon(Icons.person_rounded,
-                                            size: 20, color: AppColors.primary),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              namaSiswa,
-                                              style: GoogleFonts.outfit(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.bold,
-                                                color: AppColors.textPrimary,
-                                              ),
-                                            ),
-                                            if (waktuKumpul.isNotEmpty)
-                                              Text(
-                                                waktuKumpul,
-                                                style: GoogleFonts.inter(
-                                                  fontSize: 12,
-                                                  color:
-                                                      AppColors.textSecondary,
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: nilai != null
-                                              ? AppColors.statusSelesai
-                                                  .withValues(alpha: 0.15)
-                                              : AppColors.primary
-                                                  .withValues(alpha: 0.15),
-                                          borderRadius:
-                                              BorderRadius.circular(20),
-                                        ),
-                                        child: Text(
-                                          nilai != null
-                                              ? 'Nilai: $nilai'
-                                              : 'Belum Dinilai',
-                                          style: GoogleFonts.inter(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                            color: nilai != null
-                                                ? AppColors.statusSelesai
-                                                : AppColors.primary,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'Tautan Jawaban:',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: SelectableText(
-                                          tautan,
-                                          style: GoogleFonts.inter(
-                                            fontSize: 13,
-                                            color: AppColors.primary,
-                                            decoration:
-                                                TextDecoration.underline,
-                                          ),
-                                        ),
-                                      ),
-                                      IconButton(
-                                        icon: Icon(Icons.copy_rounded,
-                                            size: 18, color: AppColors.primary),
-                                        tooltip: 'Salin Link',
-                                        onPressed: () {
-                                          Clipboard.setData(
-                                              ClipboardData(text: tautan));
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            SnackBar(
-                                              content: const Text(
-                                                  'Tautan tugas disalin'),
-                                              backgroundColor:
-                                                  AppColors.statusSelesai,
-                                              behavior:
-                                                  SnackBarBehavior.floating,
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                  if (catatanSiswa.isNotEmpty) ...[
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      'Catatan Siswa: "$catatanSiswa"',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 13,
-                                        fontStyle: FontStyle.italic,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                  if (catatanGuru.isNotEmpty) ...[
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      'Feedback Guru: "$catatanGuru"',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 13,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                  const SizedBox(height: 12),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: ElevatedButton.icon(
-                                      onPressed: () => _showGradeDialog(
-                                        submissionDocId: doc.id,
-                                        namaSiswa: namaSiswa,
-                                        currentGrade: nilai ?? '',
-                                        currentFeedback: catatanGuru,
-                                      ),
-                                      icon: const Icon(Icons.grade_rounded,
-                                          size: 18, color: Colors.white),
-                                      label: Text(
-                                        nilai != null
-                                            ? 'UBAH NILAI'
-                                            : 'BERI NILAI',
-                                        style: GoogleFonts.outfit(
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: AppColors.primary,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+      builder: (_) => TaskSubmissionsSheet(taskId: taskId),
     );
   }
 
-  void _showGradeDialog({
-    required String submissionDocId,
-    required String namaSiswa,
-    required String currentGrade,
-    required String currentFeedback,
-  }) {
-    final gradeController = TextEditingController(text: currentGrade);
-    final feedbackController = TextEditingController(text: currentFeedback);
-    bool isSaving = false;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (modalContext, setDialogState) {
-          return AlertDialog(
-            backgroundColor: AppColors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-            ),
-            title: Text(
-              'Penilaian - $namaSiswa',
-              style: GoogleFonts.outfit(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CustomTextField(
-                  controller: gradeController,
-                  label: 'Nilai (0 - 100)',
-                  hint: 'Contoh: 95',
-                  icon: Icons.score_rounded,
-                  keyboardType: TextInputType.number,
-                ),
-                const SizedBox(height: 16),
-                CustomTextField(
-                  controller: feedbackController,
-                  label: 'Feedback / Catatan Guru',
-                  hint: 'Contoh: Pengerjaan sangat rapi dan tepat waktu',
-                  icon: Icons.comment_outlined,
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed:
-                    isSaving ? null : () => Navigator.pop(dialogContext),
-                child: Text(
-                  'BATAL',
-                  style: GoogleFonts.outfit(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-              ElevatedButton(
-                onPressed: isSaving
-                    ? null
-                    : () async {
-                        final nilaiText = gradeController.text.trim();
-                        if (nilaiText.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: const Text('Nilai tidak boleh kosong'),
-                              backgroundColor: AppColors.statusBelum,
-                            ),
-                          );
-                          return;
-                        }
-
-                        setDialogState(() => isSaving = true);
-                        try {
-                          await FirebaseFirestore.instance
-                              .collection('pengumpulan_tugas')
-                              .doc(submissionDocId)
-                              .update({
-                            'nilai': nilaiText,
-                            'catatan_guru': feedbackController.text.trim(),
-                            'status': 'Dinilai',
-                            'graded_at': FieldValue.serverTimestamp(),
-                          });
-
-                          if (dialogContext.mounted) {
-                            Navigator.pop(dialogContext);
-                          }
-                          if (!mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                  'Nilai untuk $namaSiswa berhasil disimpan'),
-                              backgroundColor: AppColors.statusSelesai,
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        } catch (e) {
-                          if (modalContext.mounted) {
-                            setDialogState(() => isSaving = false);
-                          }
-                          if (!mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Gagal menyimpan nilai: $e'),
-                              backgroundColor: AppColors.statusBelum,
-                            ),
-                          );
-                        }
-                      },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  isSaving ? 'MENYIMPAN...' : 'SIMPAN NILAI',
-                  style: GoogleFonts.outfit(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    ).whenComplete(() {
-      gradeController.dispose();
-      feedbackController.dispose();
-    });
-  }
-
   void _showDiscussionSheet() {
-    final taskId = widget.task.id ?? '';
-    final messageController = TextEditingController();
-    bool isSending = false;
-
+    final taskId = _task.id ?? '';
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          return Container(
-            height: MediaQuery.of(context).size.height * 0.72,
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(context).viewInsets.bottom,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            child: Column(
-              children: [
-                const SizedBox(height: 12),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Ruang Diskusi',
-                        style: GoogleFonts.outfit(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ],
-                  ),
-                ),
-                Divider(color: AppColors.divider, height: 1),
-                Expanded(
-                  child: StreamBuilder<QuerySnapshot>(
-                    stream: FirebaseFirestore.instance
-                        .collection('tugas')
-                        .doc(taskId)
-                        .collection('diskusi')
-                        .orderBy('created_at', descending: false)
-                        .snapshots(),
-                    builder: (context, snapshot) {
-                      final docs = snapshot.data?.docs ?? [];
-                      if (docs.isEmpty) {
-                        return Center(
-                          child: Text(
-                            'Belum ada pesan diskusi.\nMulai tanyakan sesuatu terkait tugas ini!',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                                color: AppColors.textSecondary),
-                          ),
-                        );
-                      }
-
-                      return ListView.separated(
-                        padding: const EdgeInsets.all(20),
-                        itemCount: docs.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final data =
-                              docs[index].data() as Map<String, dynamic>;
-                          final sender =
-                              data['sender_name']?.toString() ?? 'Pengguna';
-                          final senderRole =
-                              data['sender_role']?.toString() ?? '';
-                          final text = data['message']?.toString() ?? '';
-                          final time = data['time']?.toString() ?? '';
-
-                          return Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: AppColors.background,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      sender,
-                                      style: GoogleFonts.inter(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    if (senderRole.isNotEmpty)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.primary
-                                              .withValues(alpha: 0.12),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child: Text(
-                                          senderRole,
-                                          style: GoogleFonts.inter(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            color: AppColors.primary,
-                                          ),
-                                        ),
-                                      ),
-                                    const Spacer(),
-                                    Text(
-                                      time,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 11,
-                                        color: AppColors.textLight,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  text,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 14,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: messageController,
-                          style: GoogleFonts.inter(color: AppColors.textPrimary),
-                          decoration: InputDecoration(
-                            hintText: 'Tulis pesan diskusi...',
-                            hintStyle: GoogleFonts.inter(
-                                color: AppColors.textSecondary),
-                            filled: true,
-                            fillColor: AppColors.background,
-                            contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 12),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(color: AppColors.border),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      IconButton.filled(
-                        onPressed: isSending
-                            ? null
-                            : () async {
-                                final msg = messageController.text.trim();
-                                final user = FirebaseAuth.instance.currentUser;
-                                if (msg.isEmpty ||
-                                    user == null ||
-                                    taskId.isEmpty) {
-                                  return;
-                                }
-
-                                setSheetState(() => isSending = true);
-                                try {
-                                  final profile = await AuthService()
-                                      .getCurrentUserProfile();
-                                  final senderName = (profile != null &&
-                                          profile.namaLengkap.isNotEmpty)
-                                      ? profile.namaLengkap
-                                      : (user.displayName ?? 'Pengguna');
-
-                                  await FirebaseFirestore.instance
-                                      .collection('tugas')
-                                      .doc(taskId)
-                                      .collection('diskusi')
-                                      .add({
-                                    'sender_id': user.uid,
-                                    'sender_name': senderName,
-                                    'sender_role': widget.role,
-                                    'message': msg,
-                                    'time': _formatNow(),
-                                    'created_at': FieldValue.serverTimestamp(),
-                                  });
-
-                                  messageController.clear();
-                                } finally {
-                                  if (context.mounted) {
-                                    setSheetState(() => isSending = false);
-                                  }
-                                }
-                              },
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                        ),
-                        icon: const Icon(Icons.send_rounded,
-                            color: Colors.white, size: 20),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+      builder: (_) => TaskDiscussionSheet(
+        taskId: taskId,
+        role: widget.role,
+        formatNow: _formatNow,
       ),
-    ).whenComplete(messageController.dispose);
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
-    final taskId = widget.task.id ?? '';
-    final submissionDocId = '${taskId}_$currentUid';
+    final taskId = _task.id ?? '';
 
-    return StreamBuilder<DocumentSnapshot>(
+    return StreamBuilder<PengumpulanModel?>(
       stream: (_isSiswa && taskId.isNotEmpty && currentUid.isNotEmpty)
-          ? FirebaseFirestore.instance
-              .collection('pengumpulan_tugas')
-              .doc(submissionDocId)
-              .snapshots()
-          : const Stream.empty(),
+          ? SubmissionService().watchSubmissionForStudent(taskId, currentUid)
+          : Stream.value(null),
       builder: (context, subSnap) {
-        final subData = subSnap.data?.data() as Map<String, dynamic>?;
-        final hasSubmitted = subData != null || widget.task.status == 'Selesai';
+        final submission = subSnap.data;
+        final hasSubmitted = submission != null;
 
         final effectiveStatus =
-            hasSubmitted ? 'Selesai' : widget.task.status;
-        final effectiveLink =
-            subData?['tautan_tugas']?.toString() ?? widget.task.submissionLink;
-        final effectiveSubmittedDate =
-            subData?['waktu_kumpul']?.toString() ?? widget.task.submittedDate;
-        final effectiveNote = subData?['catatan_siswa']?.toString() ?? '';
-        final effectiveGrade =
-            subData?['nilai']?.toString() ?? widget.task.grade;
-        final effectiveFeedback =
-            subData?['catatan_guru']?.toString() ?? widget.task.feedback;
+            hasSubmitted ? 'Selesai' : (_isSiswa ? 'Belum Dikerjakan' : _task.status);
+        final effectiveLink = submission?.tautanTugas;
+        final effectiveSubmittedDate = submission?.waktuKumpul;
+        final effectiveNote = submission?.catatanSiswa ?? '';
+        final effectiveGrade = submission?.nilai;
+        final effectiveFeedback = submission?.catatanGuru;
 
         final statusColor = StatusHelpers.getStatusColor(effectiveStatus);
-        final priorityColor =
-            StatusHelpers.getPriorityColor(widget.task.priority);
+        final priorityColor = StatusHelpers.getPriorityColor(_task.priority);
         final displayStatus = StatusHelpers.getDisplayStatus(
-            widget.role, effectiveStatus, effectiveGrade);
+          widget.role,
+          effectiveStatus,
+          effectiveGrade,
+        );
 
         return Scaffold(
           appBar: AppBar(
@@ -898,6 +347,17 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
               onPressed: () => Navigator.pop(context),
             ),
+            actions: [
+              if (!_isSiswa && taskId.isNotEmpty)
+                IconButton(
+                  tooltip: 'Hapus Tugas',
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.statusBelum,
+                  ),
+                  onPressed: _confirmDeleteTask,
+                ),
+            ],
           ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -907,7 +367,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 StatusBadge(text: displayStatus, color: statusColor),
                 const SizedBox(height: 16),
                 Text(
-                  widget.task.title,
+                  _task.title,
                   style: GoogleFonts.outfit(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
@@ -917,7 +377,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${widget.task.subject} • ${widget.task.className}',
+                  '${_task.subject} • ${_task.className}',
                   style: GoogleFonts.inter(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -936,27 +396,39 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   ),
                   child: Column(
                     children: [
-                      _buildInfoRow(Icons.person_outline_rounded, 'Guru',
-                          widget.task.teacher),
+                      _buildInfoRow(
+                        Icons.person_outline_rounded,
+                        'Guru',
+                        _task.teacher,
+                      ),
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Divider(color: AppColors.divider, height: 1),
                       ),
-                      _buildInfoRow(Icons.event_note_rounded, 'Diberikan',
-                          widget.task.givenDate),
+                      _buildInfoRow(
+                        Icons.event_note_rounded,
+                        'Diberikan',
+                        _task.givenDate,
+                      ),
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Divider(color: AppColors.divider, height: 1),
                       ),
-                      _buildInfoRow(Icons.event_available_rounded,
-                          'Tenggat Waktu', widget.task.deadline),
+                      _buildInfoRow(
+                        Icons.event_available_rounded,
+                        'Tenggat Waktu',
+                        _task.deadline,
+                      ),
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Divider(color: AppColors.divider, height: 1),
                       ),
-                      _buildInfoRow(Icons.flag_outlined, 'Prioritas',
-                          widget.task.priority,
-                          valueColor: priorityColor),
+                      _buildInfoRow(
+                        Icons.flag_outlined,
+                        'Prioritas',
+                        _task.priority,
+                        valueColor: priorityColor,
+                      ),
                     ],
                   ),
                 ),
@@ -972,7 +444,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  widget.task.description,
+                  _task.description,
                   style: GoogleFonts.inter(
                     fontSize: 15,
                     height: 1.6,
@@ -983,14 +455,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 const SizedBox(height: 24),
 
                 // Discussion Box Real-Time
-                StreamBuilder<QuerySnapshot>(
-                  stream: taskId.isEmpty
-                      ? const Stream.empty()
-                      : FirebaseFirestore.instance
-                          .collection('tugas')
-                          .doc(taskId)
-                          .collection('diskusi')
-                          .snapshots(),
+                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: TaskService().watchDiscussion(taskId),
                   builder: (context, chatSnap) {
                     final chatCount = chatSnap.data?.docs.length ?? 0;
 
@@ -1009,8 +475,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               color: AppColors.primary.withValues(alpha: 0.1),
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(Icons.forum_outlined,
-                                color: AppColors.primary),
+                            child: Icon(
+                              Icons.forum_outlined,
+                              color: AppColors.primary,
+                            ),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
@@ -1070,16 +538,20 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         color: AppColors.statusSelesai.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                            color:
-                                AppColors.statusSelesai.withValues(alpha: 0.3)),
+                          color:
+                              AppColors.statusSelesai.withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.check_circle_rounded,
-                                  color: AppColors.statusSelesai, size: 20),
+                              Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.statusSelesai,
+                                size: 20,
+                              ),
                               const SizedBox(width: 8),
                               Text(
                                 'TUGAS SUDAH DIKUMPULKAN',
@@ -1090,7 +562,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               ),
                             ],
                           ),
-                          if (effectiveLink != null) ...[
+                          if (effectiveLink != null &&
+                              effectiveLink.isNotEmpty) ...[
                             const SizedBox(height: 16),
                             Text(
                               'Tautan Tugas:',
@@ -1109,7 +582,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                 decoration: TextDecoration.underline,
                               ),
                             ),
-                            if (effectiveSubmittedDate != null) ...[
+                            if (effectiveSubmittedDate != null &&
+                                effectiveSubmittedDate.isNotEmpty) ...[
                               const SizedBox(height: 12),
                               Text(
                                 'Waktu Pengumpulan:',
@@ -1214,15 +688,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     ),
                 ] else ...[
                   // Tombol Aksi Guru: Edit Tugas & Lihat Hasil Pengumpulan Siswa
-                  StreamBuilder<QuerySnapshot>(
-                    stream: taskId.isEmpty
-                        ? const Stream.empty()
-                        : FirebaseFirestore.instance
-                            .collection('pengumpulan_tugas')
-                            .where('tugas_id', isEqualTo: taskId)
-                            .snapshots(),
+                  StreamBuilder<List<PengumpulanModel>>(
+                    stream: SubmissionService().watchSubmissionsByTask(taskId),
                     builder: (context, countSnap) {
-                      final totalSub = countSnap.data?.docs.length ?? 0;
+                      final totalSub = countSnap.data?.length ?? 0;
 
                       return Row(
                         children: [
@@ -1230,21 +699,22 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             child: SizedBox(
                               height: 56,
                               child: OutlinedButton(
-                                onPressed: () {
-                                  Navigator.push(
+                                onPressed: () async {
+                                  await Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => TaskFormScreen(
-                                          taskToEdit: widget.task),
+                                      builder: (context) =>
+                                          TaskFormScreen(taskToEdit: _task),
                                     ),
-                                  ).then((_) {
-                                    setState(() {});
-                                  });
+                                  );
+                                  await _refreshTask();
                                 },
                                 style: OutlinedButton.styleFrom(
                                   padding: EdgeInsets.zero,
                                   side: BorderSide(
-                                      color: AppColors.primary, width: 2),
+                                    color: AppColors.primary,
+                                    width: 2,
+                                  ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
                                   ),
@@ -1283,8 +753,12 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String label, String value,
-      {Color? valueColor}) {
+  Widget _buildInfoRow(
+    IconData icon,
+    String label,
+    String value, {
+    Color? valueColor,
+  }) {
     return Row(
       children: [
         Container(
