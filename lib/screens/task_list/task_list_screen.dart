@@ -9,8 +9,8 @@ import '../../services/submission_service.dart';
 import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
+import '../../widgets/notification_bell_button.dart';
 import '../../widgets/task_card.dart';
-import '../notification/notification_screen.dart';
 import '../task_form/task_form_screen.dart';
 
 class TaskListScreen extends StatefulWidget {
@@ -181,52 +181,33 @@ class _TaskListScreenState extends State<TaskListScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Daftar Tugas',
-                          style: GoogleFonts.outfit(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _isSiswa
-                              ? 'Temukan dan kumpulkan semua tugasmu'
-                              : 'Pantau dan nilai seluruh tugas siswa',
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppPalette.cardSurface,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppPalette.subtleBorder),
-                        boxShadow: AppPalette.cardShadow,
-                      ),
-                      child: IconButton(
-                        icon: Icon(
-                          Icons.notifications_none_rounded,
-                          color: AppColors.textPrimary,
-                        ),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  NotificationScreen(role: widget.role),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Daftar Tugas',
+                            style: GoogleFonts.outfit(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
                             ),
-                          );
-                        },
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _isSiswa
+                                ? 'Temukan dan kumpulkan semua tugasmu'
+                                : 'Pantau dan nilai seluruh tugas siswa',
+                            style: GoogleFonts.inter(
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 12),
+                    NotificationBellButton(role: widget.role),
                   ],
                 ),
               ),

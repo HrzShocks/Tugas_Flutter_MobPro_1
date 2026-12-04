@@ -11,8 +11,8 @@ import '../../services/submission_service.dart';
 import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
+import '../../widgets/notification_bell_button.dart';
 import '../../widgets/task_card.dart';
-import '../notification/notification_screen.dart';
 import '../subject/subject_screen.dart';
 import '../subject_form/subject_form_screen.dart';
 import '../task_form/task_form_screen.dart';
@@ -226,29 +226,7 @@ class DashboardScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppPalette.cardSurface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppPalette.subtleBorder),
-                  boxShadow: AppPalette.cardShadow,
-                ),
-                child: IconButton(
-                  icon: Icon(
-                    Icons.notifications_none_rounded,
-                    color: AppColors.textPrimary,
-                  ),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            NotificationScreen(role: activeRole),
-                      ),
-                    );
-                  },
-                ),
-              ),
+              NotificationBellButton(role: activeRole),
             ],
           ),
 
