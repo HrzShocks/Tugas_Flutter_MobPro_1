@@ -223,9 +223,12 @@ class DashboardScreen extends StatelessWidget {
         return 0;
       });
 
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomPadding = bottomInset > 0 ? bottomInset + 4 : 24.0;
+
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 88),
+      padding: EdgeInsets.fromLTRB(24, 20, 24, bottomPadding),
       child: ResponsiveContainer(
         maxWidth: 760,
         child: Column(
@@ -625,17 +628,12 @@ class DashboardScreen extends StatelessWidget {
                 },
               )
             else
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: priorityTasks.length > 5 ? 5 : priorityTasks.length,
-                itemBuilder: (context, index) {
-                  return TaskCard(
-                    task: priorityTasks[index],
-                    role: activeRole,
-                  );
-                },
-              ),
+              ...priorityTasks.take(5).map(
+                    (task) => TaskCard(
+                      task: task,
+                      role: activeRole,
+                    ),
+                  ),
           ],
         ),
       ),
