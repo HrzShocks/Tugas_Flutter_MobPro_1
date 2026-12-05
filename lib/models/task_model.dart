@@ -2,11 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 class CommentModel {
   final String author;
-  final String role; // 'Siswa' or 'Guru'
+  final String role; // 'Siswa' atau 'Guru'
   final String text;
   final String timestamp;
 
-  CommentModel({
+  const CommentModel({
     required this.author,
     required this.role,
     required this.text,
@@ -24,10 +24,10 @@ class CommentModel {
 
   factory CommentModel.fromMap(Map<String, dynamic> map) {
     return CommentModel(
-      author: map['author'] ?? '',
-      role: map['role'] ?? 'Siswa',
-      text: map['text'] ?? '',
-      timestamp: map['timestamp'] ?? '',
+      author: (map['author'] ?? '').toString(),
+      role: (map['role'] ?? 'Siswa').toString(),
+      text: (map['text'] ?? '').toString(),
+      timestamp: (map['timestamp'] ?? '').toString(),
     );
   }
 }
@@ -43,6 +43,8 @@ class TaskModel {
   String description;
   String givenDate;
   String deadline;
+  DateTime? deadlineAt;
+  DateTime? createdAt;
   String status;
   String priority;
   String? grade;
@@ -63,6 +65,8 @@ class TaskModel {
     required this.description,
     required this.givenDate,
     required this.deadline,
+    this.deadlineAt,
+    this.createdAt,
     required this.status,
     required this.priority,
     this.grade,
@@ -74,140 +78,125 @@ class TaskModel {
   })  : submittedBy = submittedBy ?? [],
         comments = comments ?? [];
 
-  // Helper agar aman membaca tanggal baik bertipe String maupun Timestamp Firestore
-  static String _parseDate(dynamic value) {
+  static const List<String> _bulanIndonesia = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+
+  /// Format DateTime menjadi string tanggal Indonesia (mis. "05 Juni 2026").
+  static String formatIndonesianDate(DateTime date) {
+    final hari = date.day.toString().padLeft(2, '0');
+    return '$hari ${_bulanIndonesia[date.month - 1]} ${date.year}';
+  }
+
+  /// Parse string tanggal Indonesia ("05 Juni 2026") menjadi DateTime akhir hari.
+  static DateTime? parseIndonesianDate(String raw) {
+    final parts = raw.trim().split(RegExp(r'\s+'));
+    if (parts.length < 3) return null;
+
+    final day = int.tryParse(parts[0]);
+    final year = int.tryParse(parts[2].replaceAll(',', ''));
+    final monthIndex = _bulanIndonesia.indexWhere(
+      (b) => b.toLowerCase() == parts[1].toLowerCase(),
+    );
+
+    if (day == null || year == null || monthIndex == -1) return null;
+    return DateTime(year, monthIndex + 1, day, 23, 59, 59);
+  }
+
+  /// Helper aman untuk membaca tanggal bertipe String maupun Timestamp Firestore.
+  static String _parseDateString(dynamic value) {
     if (value == null) return '';
     if (value is String) return value;
-    if (value is Timestamp) {
-      final date = value.toDate();
-      const bulan = [
-        'Januari',
-        'Februari',
-        'Maret',
-        'April',
-        'Mei',
-        'Juni',
-        'Juli',
-        'Agustus',
-        'September',
-        'Oktober',
-        'November',
-        'Desember'
-      ];
-      final hari = date.day.toString().padLeft(2, '0');
-      return '$hari ${bulan[date.month - 1]} ${date.year}';
-    }
+    if (value is Timestamp) return formatIndonesianDate(value.toDate());
     return value.toString();
   }
 
-  // Factory constructor khusus dari dokumen Firestore
+  static DateTime? _parseTimestamp(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
+  }
+
   factory TaskModel.fromFirestore(Map<String, dynamic> map, String documentId) {
     return TaskModel.fromMap(map, documentId);
   }
 
-  // Factory constructor dari Map (mendukung key Inggris maupun Indonesia)
+  /// Mendukung skema kanonis snake_case sekaligus kompatibel baca data legacy.
   factory TaskModel.fromMap(Map<String, dynamic> map, [String? documentId]) {
+    final deadlineStr =
+        _parseDateString(map['tenggat_waktu'] ?? map['deadline']);
+    final deadlineAt = _parseTimestamp(map['deadline_at']) ??
+        parseIndonesianDate(deadlineStr);
+
     return TaskModel(
-      id: documentId ?? map['id'],
-      subjectCode: map['subjectCode'] ?? map['mapel_id'],
-      teacherId: map['teacherId'] ?? map['guru_id'],
-      title: map['title'] ?? map['judul'] ?? '',
-      subject: map['subject'] ?? map['nama_mapel'] ?? '',
-      className: map['className'] ?? map['kelas'] ?? '',
-      teacher: map['teacher'] ?? map['nama_guru'] ?? '',
-      description: map['description'] ?? map['deskripsi'] ?? '',
-      givenDate: _parseDate(map['givenDate'] ?? map['diberikan']),
-      deadline: _parseDate(map['deadline'] ?? map['tenggat_waktu']),
-      status: map['status'] ?? 'Belum Dikerjakan',
-      priority: map['priority'] ?? map['prioritas'] ?? 'Sedang',
-      grade: map['grade']?.toString(),
-      feedback: map['feedback'],
-      submissionLink: map['submissionLink'] ?? map['tautan_tugas'],
-      submittedDate: _parseDate(map['submittedDate'] ?? map['waktu_kumpul']),
-      submittedBy: List<String>.from(map['submittedBy'] ?? map['siswa_ids'] ?? []),
-      comments: map['comments'] != null
-          ? List<CommentModel>.from(
-              (map['comments'] as List).map((x) => CommentModel.fromMap(x)))
+      id: documentId ?? map['id']?.toString(),
+      subjectCode: (map['mapel_id'] ?? map['subjectCode'])
+          ?.toString()
+          .trim()
+          .toLowerCase(),
+      teacherId: (map['guru_id'] ?? map['teacherId'])?.toString(),
+      title: (map['judul'] ?? map['title'] ?? '').toString(),
+      subject: (map['nama_mapel'] ?? map['subject'] ?? '').toString(),
+      className: (map['kelas'] ?? map['className'] ?? '').toString(),
+      teacher: (map['nama_guru'] ?? map['teacher'] ?? '').toString(),
+      description: (map['deskripsi'] ?? map['description'] ?? '').toString(),
+      givenDate: _parseDateString(map['diberikan'] ?? map['givenDate']),
+      deadline: deadlineStr,
+      deadlineAt: deadlineAt,
+      createdAt: _parseTimestamp(map['created_at']),
+      status: (map['status'] ?? 'Belum Dikerjakan').toString(),
+      priority: (map['prioritas'] ?? map['priority'] ?? 'Sedang').toString(),
+      grade: map['nilai']?.toString() ?? map['grade']?.toString(),
+      feedback: (map['catatan_guru'] ?? map['feedback'])?.toString(),
+      submissionLink:
+          (map['tautan_tugas'] ?? map['submissionLink'])?.toString(),
+      submittedDate: _parseDateString(
+        map['waktu_kumpul'] ?? map['submittedDate'],
+      ),
+      submittedBy: List<String>.from(
+        map['submitted_by'] ?? map['submittedBy'] ?? map['siswa_ids'] ?? const [],
+      ),
+      comments: map['comments'] is List
+          ? (map['comments'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map(CommentModel.fromMap)
+              .toList()
           : [],
     );
   }
 
-  // Convert ke Map untuk disimpan ke Firestore
+  /// Tulis menggunakan 1 skema kanonis snake_case + Timestamp (tanpa duplikasi key).
   Map<String, dynamic> toMap() {
+    final effectiveDeadlineAt = deadlineAt ?? parseIndonesianDate(deadline);
     return {
-      'subjectCode': subjectCode,
-      'mapel_id': subjectCode,
-      'teacherId': teacherId,
+      'mapel_id': subjectCode?.trim().toLowerCase(),
       'guru_id': teacherId,
-      'title': title,
-      'judul': title,
-      'subject': subject,
-      'nama_mapel': subject,
-      'className': className,
-      'kelas': className,
-      'teacher': teacher,
-      'nama_guru': teacher,
-      'description': description,
-      'deskripsi': description,
-      'givenDate': givenDate,
-      'deadline': deadline,
+      'judul': title.trim(),
+      'nama_mapel': subject.trim(),
+      'kelas': className.trim(),
+      'nama_guru': teacher.trim(),
+      'deskripsi': description.trim(),
+      'diberikan': givenDate,
+      'tenggat_waktu': deadline,
+      if (effectiveDeadlineAt != null)
+        'deadline_at': Timestamp.fromDate(effectiveDeadlineAt),
+      'created_at': createdAt != null
+          ? Timestamp.fromDate(createdAt!)
+          : FieldValue.serverTimestamp(),
       'status': status,
-      'priority': priority,
-      'grade': grade,
-      'feedback': feedback,
-      'submissionLink': submissionLink,
-      'submittedDate': submittedDate,
-      'submittedBy': submittedBy,
-      'comments': comments.map((x) => x.toMap()).toList(),
-    };
-  }
-}
-
-class SubjectModel {
-  final String name;
-  final String teacher;
-  final String code;
-  final String className;
-  final String createdBy;
-  final String major;
-  final String? teacherId;
-  final List<String> studentIds;
-
-  SubjectModel({
-    required this.name,
-    required this.teacher,
-    required this.code,
-    required this.className,
-    required this.createdBy,
-    required this.major,
-    this.teacherId,
-    List<String>? studentIds,
-  }) : studentIds = studentIds ?? [];
-
-  factory SubjectModel.fromFirestore(Map<String, dynamic> map, String documentId) {
-    final teacherName = map['nama_guru'] ?? map['teacher'] ?? '';
-    return SubjectModel(
-      code: map['kode_mapel'] ?? map['code'] ?? documentId,
-      name: map['nama_mapel'] ?? map['name'] ?? '',
-      className: map['kelas'] ?? map['className'] ?? '',
-      major: map['jurusan'] ?? map['major'] ?? '',
-      teacher: teacherName,
-      createdBy: map['createdBy'] ?? teacherName,
-      teacherId: map['guru_id'] ?? map['teacherId'],
-      studentIds: List<String>.from(map['siswa_ids'] ?? map['studentIds'] ?? []),
-    );
-  }
-
-  Map<String, dynamic> toMap() {
-    return {
-      'kode_mapel': code.trim().toLowerCase(),
-      'nama_mapel': name,
-      'kelas': className,
-      'jurusan': major,
-      'nama_guru': teacher,
-      'createdBy': createdBy,
-      'guru_id': teacherId,
-      'siswa_ids': studentIds,
+      'prioritas': priority,
+      'submitted_by': submittedBy,
     };
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../helpers/session_helper.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/primary_button.dart';
 import '../login/login_screen.dart';
@@ -14,6 +15,12 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
 
   final List<Map<String, String>> _onboardingData = [
     {
@@ -132,7 +139,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     if (_currentPage == _onboardingData.length - 1)
                       PrimaryButton(
                         text: 'MULAI SEKARANG',
-                        onPressed: () {
+                        onPressed: () async {
+                          await SessionHelper.setOnboardingSeen(true);
+                          if (!context.mounted) return;
                           Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(builder: (context) => const LoginScreen()),

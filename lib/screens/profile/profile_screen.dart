@@ -1,15 +1,23 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../models/mapel_model.dart';
+import '../../models/pengumpulan_model.dart';
 import '../../models/task_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/mapel_service.dart';
+import '../../services/submission_service.dart';
+import '../../services/task_service.dart';
 import '../../theme/theme_manager.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/app_palette.dart';
 import '../../utils/status_helpers.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/neo_card.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/responsive_container.dart';
+import '../../widgets/tactile_tap.dart';
 import '../login/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -41,7 +49,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       barrierDismissible: false,
       builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (modalContext, setDialogState) {
             return AlertDialog(
               backgroundColor: AppColors.surface,
               shape: RoundedRectangleBorder(
@@ -121,18 +129,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           setDialogState(() => isSaving = true);
 
                           try {
-                            await FirebaseFirestore.instance
-                                .collection('users')
-                                .doc(uid)
-                                .set({
-                              'nama_lengkap': nameController.text.trim(),
-                              'nomor_induk': idController.text.trim(),
-                              'sekolah': schoolController.text.trim(),
-                              'jurusan': majorController.text.trim(),
-                            }, SetOptions(merge: true));
+                            await AuthService().updateUserProfile(
+                              uid: uid,
+                              namaLengkap: nameController.text,
+                              nomorInduk: idController.text,
+                              sekolah: schoolController.text,
+                              jurusan: majorController.text,
+                            );
 
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext);
+                            }
                             if (!mounted) return;
-                            Navigator.pop(dialogContext);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
@@ -145,7 +153,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                             );
                           } catch (e) {
-                            setDialogState(() => isSaving = false);
+                            if (modalContext.mounted) {
+                              setDialogState(() => isSaving = false);
+                            }
                             if (!mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -179,7 +189,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           },
         );
       },
-    );
+    ).whenComplete(() {
+      nameController.dispose();
+      idController.dispose();
+      schoolController.dispose();
+      majorController.dispose();
+    });
   }
 
   @override
@@ -188,16 +203,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final currentUser = FirebaseAuth.instance.currentUser;
     final currentUid = currentUser?.uid ?? '';
 
-    return StreamBuilder<DocumentSnapshot>(
-      stream: currentUid.isEmpty
-          ? const Stream.empty()
-          : FirebaseFirestore.instance
-              .collection('users')
-              .doc(currentUid)
-              .snapshots(),
+    return StreamBuilder<Map<String, dynamic>>(
+      stream: AuthService().watchUserProfileMap(currentUid),
       builder: (context, userSnapshot) {
-        final userData =
-            userSnapshot.data?.data() as Map<String, dynamic>? ?? {};
+        final userData = userSnapshot.data ?? const <String, dynamic>{};
 
         final name = (userData['nama_lengkap']?.toString().isNotEmpty ?? false)
             ? userData['nama_lengkap'].toString()
@@ -216,10 +225,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : email;
 
         return Scaffold(
+          extendBodyBehindAppBar: true,
           appBar: AppBar(
             title: const Text('Profil Saya'),
             actions: [
               IconButton(
+                tooltip: 'Edit Profil',
                 icon: const Icon(Icons.edit_rounded),
                 onPressed: currentUid.isEmpty
                     ? null
@@ -234,38 +245,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
-            child: Column(
-              children: [
-                // Profile Header
-                Center(
+          body: AppPalette.buildAuroraBackground(
+            child: SafeArea(
+              bottom: false,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
+                child: ResponsiveContainer(
+                  maxWidth: 760,
                   child: Column(
                     children: [
-                      Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.primaryLight,
-                          border:
-                              Border.all(color: AppColors.primary, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.2),
-                              blurRadius: 20,
-                              offset: const Offset(0, 10),
+                      // Profile Header
+                      Center(
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 100,
+                              height: 100,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: AppPalette.primaryGradient,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.55),
+                                  width: 2.5,
+                                ),
+                                boxShadow:
+                                    AppPalette.glowShadow(AppPalette.indigo),
+                              ),
+                              child: Icon(
+                                isSiswa
+                                    ? Icons.face_rounded
+                                    : Icons.workspace_premium_rounded,
+                                size: 48,
+                                color: Colors.white,
+                              ),
                             ),
-                          ],
-                        ),
-                        child: Icon(
-                          isSiswa
-                              ? Icons.face_rounded
-                              : Icons.workspace_premium_rounded,
-                          size: 50,
-                          color: AppColors.primary,
-                        ),
-                      ),
                       const SizedBox(height: 16),
                       Text(
                         name,
@@ -485,6 +499,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 32),
                 PrimaryButton(
                   text: 'KELUAR',
+                  icon: Icons.logout_rounded,
+                  gradient: AppPalette.roseGradient,
                   onPressed: () {
                     showDialog(
                       context: context,
@@ -525,7 +541,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             onPressed: () async {
                               Navigator.pop(dialogContext);
                               await AuthService().logout();
-                              if (!mounted) return;
+                              if (!context.mounted) return;
                               Navigator.pushAndRemoveUntil(
                                 context,
                                 MaterialPageRoute(
@@ -560,22 +576,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
-        );
+        ),
+      ),
+    ),
+  );
       },
     );
   }
 
   Widget _buildGuruStatsCard(String guruId) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('tugas')
-          .where('guru_id', isEqualTo: guruId)
-          .snapshots(),
+    return StreamBuilder<List<TaskModel>>(
+      stream: TaskService().watchTasksByGuru(guruId),
       builder: (context, snapshot) {
-        final tasks = (snapshot.data?.docs ?? [])
-            .map((doc) => TaskModel.fromFirestore(
-                doc.data() as Map<String, dynamic>, doc.id))
-            .toList();
+        final tasks = snapshot.data ?? [];
 
         final totalTasks = tasks.length;
         final tepatWaktu = tasks.where((t) => t.status == 'Selesai').length;
@@ -592,44 +605,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildSiswaStatsCard(String siswaId) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('mata_pelajaran')
-          .where('siswa_ids', arrayContains: siswaId)
-          .snapshots(),
+    return StreamBuilder<List<MapelModel>>(
+      stream: MapelService().getMapelSiswa(siswaId),
       builder: (context, mapelSnap) {
-        final mapelDocs = mapelSnap.data?.docs ?? [];
-        if (mapelDocs.isEmpty) {
+        final mapelList = mapelSnap.data ?? [];
+        if (mapelList.isEmpty) {
           return _renderStatsCard(0, 0, 0);
         }
 
-        final kodeMapelList = mapelDocs.map((doc) => doc.id).toList();
+        final kodeMapelList = mapelList.map((m) => m.kodeMapel).toList();
 
-        return StreamBuilder<QuerySnapshot>(
-          stream: FirebaseFirestore.instance
-              .collection('tugas')
-              .where('mapel_id', whereIn: kodeMapelList)
-              .snapshots(),
+        return StreamBuilder<List<TaskModel>>(
+          stream: TaskService().watchTasksByMapelIds(kodeMapelList),
           builder: (context, tugasSnap) {
-            final tugasDocs = tugasSnap.data?.docs ?? [];
+            final rawTasks = tugasSnap.data ?? [];
 
-            return StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('pengumpulan_tugas')
-                  .where('siswa_id', isEqualTo: siswaId)
-                  .snapshots(),
+            return StreamBuilder<List<PengumpulanModel>>(
+              stream: SubmissionService().watchSubmissionsByStudent(siswaId),
               builder: (context, subSnap) {
-                final submittedIds = <String>{};
-                for (final doc in (subSnap.data?.docs ?? [])) {
-                  final data = doc.data() as Map<String, dynamic>;
-                  final tId = data['tugas_id']?.toString() ?? '';
-                  if (tId.isNotEmpty) submittedIds.add(tId);
-                }
+                final submittedIds = (subSnap.data ?? [])
+                    .map((s) => s.tugasId)
+                    .where((id) => id.isNotEmpty)
+                    .toSet();
 
-                final tasks = tugasDocs.map((doc) {
-                  final task = TaskModel.fromFirestore(
-                      doc.data() as Map<String, dynamic>, doc.id);
-                  if (submittedIds.contains(doc.id) ||
+                final tasks = rawTasks.map((task) {
+                  if ((task.id != null && submittedIds.contains(task.id)) ||
                       task.submittedBy.contains(siswaId)) {
                     task.status = 'Selesai';
                   }
@@ -730,14 +730,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        color: AppPalette.cardSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppPalette.subtleBorder),
+        boxShadow: AppPalette.cardShadow,
       ),
       child: SwitchListTile(
         value: value,
-        onChanged: onChanged,
-        activeThumbColor: AppColors.primary,
+        onChanged: (val) {
+          HapticFeedback.lightImpact();
+          onChanged(val);
+        },
+        activeThumbColor: AppPalette.electricBlue,
         title: Text(
           title,
           style: GoogleFonts.inter(
@@ -753,12 +757,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         secondary: Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(9),
           decoration: BoxDecoration(
-            color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(10),
+            gradient: AppPalette.buttonGradient,
+            borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(icon, color: AppColors.primary, size: 20),
+          child: Icon(icon, color: Colors.white, size: 19),
         ),
       ),
     );
@@ -770,43 +774,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: ListTile(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TactileTap(
+        semanticLabel: title,
         onTap: onTap,
-        title: Text(
-          title,
-          style: GoogleFonts.inter(
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        subtitle: subtitle != null
-            ? Text(
-                subtitle,
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              )
-            : null,
-        leading: Container(
-          padding: const EdgeInsets.all(8),
+        child: Container(
           decoration: BoxDecoration(
-            color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(10),
+            color: AppPalette.cardSurface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppPalette.subtleBorder),
+            boxShadow: AppPalette.cardShadow,
           ),
-          child: Icon(icon, color: AppColors.primary, size: 20),
-        ),
-        trailing: Icon(
-          Icons.arrow_forward_ios_rounded,
-          size: 16,
-          color: AppColors.textLight,
+          child: ListTile(
+            title: Text(
+              title,
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            subtitle: subtitle != null
+                ? Text(
+                    subtitle,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  )
+                : null,
+            leading: Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: AppPalette.indigo.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: AppPalette.indigo, size: 20),
+            ),
+            trailing: Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: AppColors.textSecondary,
+            ),
+          ),
         ),
       ),
     );

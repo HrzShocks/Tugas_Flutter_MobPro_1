@@ -1,24 +1,22 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tugasku_flutter/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('TugasKu menampilkan SplashScreen lalu berpindah ke Onboarding',
+      (WidgetTester tester) async {
     await tester.pumpWidget(const TugasKuApp());
 
-    // Verify that our app shows the splash screen elements.
     expect(find.text('TugasKu'), findsOneWidget);
     expect(find.text('Atur tugas rumahmu dengan mudah'), findsOneWidget);
 
-    // Let the splash timer complete and transition to settle
-    await tester.pumpAndSettle(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Atur Tugas dengan Mudah'), findsOneWidget);
   });
 }

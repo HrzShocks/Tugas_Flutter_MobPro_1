@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,9 +5,14 @@ import '../../models/mapel_model.dart';
 import '../../models/task_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/mapel_service.dart';
+import '../../services/notification_service.dart';
+import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/app_palette.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/neo_card.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/responsive_container.dart';
 
 class TaskFormScreen extends StatefulWidget {
   final TaskModel? taskToEdit;
@@ -180,27 +184,22 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               ? selectedMapel.namaGuru
               : (currentUser.displayName ?? 'Guru'));
 
-      final tugasCollection = FirebaseFirestore.instance.collection('tugas');
+      final taskService = TaskService();
 
       if (widget.taskToEdit != null && widget.taskToEdit!.id != null) {
-        // Update tugas yang sudah ada di Firestore
-        await tugasCollection.doc(widget.taskToEdit!.id).update({
-          'subjectCode': selectedMapel.kodeMapel,
-          'mapel_id': selectedMapel.kodeMapel,
-          'title': _titleController.text.trim(),
-          'judul': _titleController.text.trim(),
-          'subject': selectedMapel.namaMapel,
-          'nama_mapel': selectedMapel.namaMapel,
-          'className': selectedMapel.kelas,
-          'kelas': selectedMapel.kelas,
-          'description': _descriptionController.text.trim(),
-          'deskripsi': _descriptionController.text.trim(),
-          'deadline': _deadlineController.text.trim(),
-          'priority': _selectedPriority,
-          'prioritas': _selectedPriority,
-        });
+        // Update tugas yang sudah ada melalui TaskService
+        await taskService.updateTugas(
+          taskId: widget.taskToEdit!.id!,
+          kodeMapel: selectedMapel.kodeMapel,
+          namaMapel: selectedMapel.namaMapel,
+          kelas: selectedMapel.kelas,
+          judul: _titleController.text.trim(),
+          deskripsi: _descriptionController.text.trim(),
+          deadline: _deadlineController.text.trim(),
+          prioritas: _selectedPriority,
+        );
       } else {
-        // Tambah tugas baru ke Firestore
+        // Tambah tugas baru melalui TaskService
         final newTask = TaskModel(
           subjectCode: selectedMapel.kodeMapel,
           teacherId: currentUser.uid,
@@ -215,7 +214,19 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
           priority: _selectedPriority,
         );
 
-        await tugasCollection.add(newTask.toMap());
+        final newTaskId = await taskService.tambahTugas(newTask);
+
+        // Kirim notifikasi tugas baru ke seluruh siswa di kelas (non-blocking)
+        try {
+          await NotificationService().kirimNotifikasiTugasBaru(
+            siswaIds: selectedMapel.siswaIds,
+            guruId: currentUser.uid,
+            namaGuru: teacherName,
+            judulTugas: newTask.title,
+            namaMapel: selectedMapel.namaMapel,
+            taskId: newTaskId,
+          );
+        } catch (_) {}
       }
 
       if (!mounted) return;
@@ -239,20 +250,29 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Text(widget.taskToEdit != null ? 'Edit Tugas' : 'Tambah Tugas'),
         leading: IconButton(
+          tooltip: 'Kembali',
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+      body: AppPalette.buildAuroraBackground(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.all(24),
+            child: ResponsiveContainer(
+              maxWidth: 640,
+              child: NeoCard(
+                padding: const EdgeInsets.all(22),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
               CustomTextField(
                 controller: _titleController,
                 label: 'Judul Tugas',
@@ -422,14 +442,23 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                 ),
               ),
 
-              const SizedBox(height: 40),
+              const SizedBox(height: 32),
               PrimaryButton(
-                text: _isLoading ? 'MENYIMPAN...' : 'SIMPAN TUGAS',
+                text: widget.taskToEdit != null
+                    ? 'SIMPAN PERUBAHAN'
+                    : 'SIMPAN TUGAS',
+                icon: Icons.save_rounded,
+                isLoading: _isLoading,
+                loadingText: 'MENYIMPAN...',
                 onPressed: _handleSave,
               ),
             ],
           ),
         ),
+      ),
+    ),
+  ),
+),
       ),
     );
   }

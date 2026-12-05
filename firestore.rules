@@ -1,0 +1,173 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===== Helper Functions =====
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userRole() {
+      return hasUserProfile() && ('role' in userDoc().data)
+        ? userDoc().data.role.lower()
+        : '';
+    }
+
+    function isGuru() {
+      return userRole() == 'guru';
+    }
+
+    function isSiswa() {
+      return userRole() == 'siswa';
+    }
+
+    function mapelDoc(mapelId) {
+      return get(/databases/$(database)/documents/mata_pelajaran/$(mapelId));
+    }
+
+    function isEnrolledInMapel(mapelId) {
+      return isSignedIn()
+        && mapelId is string
+        && exists(/databases/$(database)/documents/mata_pelajaran/$(mapelId))
+        && ('siswa_ids' in mapelDoc(mapelId).data)
+        && request.auth.uid in mapelDoc(mapelId).data.siswa_ids;
+    }
+
+    function isMapelTeacher(mapelId) {
+      return isSignedIn()
+        && mapelId is string
+        && exists(/databases/$(database)/documents/mata_pelajaran/$(mapelId))
+        && mapelDoc(mapelId).data.guru_id == request.auth.uid;
+    }
+
+    // Pastikan siswa hanya menambahkan ATAU menghapus UID dirinya sendiri di siswa_ids
+    function isSelfEnrollmentChange() {
+      let oldIds = ('siswa_ids' in resource.data && resource.data.siswa_ids is list)
+        ? resource.data.siswa_ids.toSet()
+        : [].toSet();
+      let newIds = (request.resource.data.siswa_ids is list)
+        ? request.resource.data.siswa_ids.toSet()
+        : [].toSet();
+      let added = newIds.difference(oldIds);
+      let removed = oldIds.difference(newIds);
+      return request.resource.data.siswa_ids is list
+        && (
+          (added == [request.auth.uid].toSet() && removed.size() == 0)
+          || (removed == [request.auth.uid].toSet() && added.size() == 0)
+        );
+    }
+
+    function isSubmissionUngraded(data) {
+      return !('nilai' in data) || data.nilai == null;
+    }
+
+    // ===== 1. Users =====
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role in ['siswa', 'guru'];
+      allow update: if isSignedIn()
+        && request.auth.uid == userId
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']));
+      allow delete: if false;
+    }
+
+    // ===== 2. Mata Pelajaran (Kelas) =====
+    match /mata_pelajaran/{mapelId} {
+      allow read: if isSignedIn();
+
+      allow create: if isGuru()
+        && request.resource.data.guru_id == request.auth.uid;
+
+      // Guru pemilik dapat edit mapel; Siswa hanya boleh gabung/keluar untuk UID sendiri
+      allow update: if (isGuru() && resource.data.guru_id == request.auth.uid)
+        || (isSiswa()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['siswa_ids'])
+            && isSelfEnrollmentChange());
+
+      allow delete: if isGuru() && resource.data.guru_id == request.auth.uid;
+    }
+
+    // ===== 3. Tugas & Subcollection Diskusi =====
+    match /tugas/{tugasId} {
+      allow read: if isSignedIn()
+        && (resource.data.guru_id == request.auth.uid
+            || isEnrolledInMapel(resource.data.mapel_id));
+
+      allow create: if isGuru()
+        && request.resource.data.guru_id == request.auth.uid
+        && isMapelTeacher(request.resource.data.mapel_id);
+
+      allow update: if isGuru() && resource.data.guru_id == request.auth.uid;
+      allow delete: if isGuru() && resource.data.guru_id == request.auth.uid;
+
+      match /diskusi/{messageId} {
+        allow read: if isSignedIn()
+          && (get(/databases/$(database)/documents/tugas/$(tugasId)).data.guru_id == request.auth.uid
+              || isEnrolledInMapel(get(/databases/$(database)/documents/tugas/$(tugasId)).data.mapel_id));
+
+        allow create: if isSignedIn()
+          && request.resource.data.sender_id == request.auth.uid
+          && (get(/databases/$(database)/documents/tugas/$(tugasId)).data.guru_id == request.auth.uid
+              || isEnrolledInMapel(get(/databases/$(database)/documents/tugas/$(tugasId)).data.mapel_id));
+
+        allow update, delete: if isSignedIn() && resource.data.sender_id == request.auth.uid;
+      }
+    }
+
+    // ===== 4. Pengumpulan Tugas =====
+    match /pengumpulan_tugas/{submissionId} {
+      allow read: if isSignedIn()
+        && (resource.data.siswa_id == request.auth.uid
+            || resource.data.guru_id == request.auth.uid);
+
+      // Siswa tidak boleh menyisipkan nilai/catatan_guru saat membuat pengumpulan
+      allow create: if isSiswa()
+        && request.resource.data.siswa_id == request.auth.uid
+        && isEnrolledInMapel(request.resource.data.mapel_id)
+        && request.resource.data.guru_id == mapelDoc(request.resource.data.mapel_id).data.guru_id
+        && isSubmissionUngraded(request.resource.data)
+        && (!('catatan_guru' in request.resource.data) || request.resource.data.catatan_guru == null);
+
+      // Siswa hanya boleh ubah pengumpulan sebelum dinilai; Guru pemilik dapat menilai & memberi catatan
+      allow update: if (isSiswa()
+            && resource.data.siswa_id == request.auth.uid
+            && isSubmissionUngraded(resource.data)
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['nilai', 'catatan_guru', 'guru_id', 'siswa_id', 'mapel_id', 'tugas_id']))
+        || (isGuru() && resource.data.guru_id == request.auth.uid);
+
+      // Siswa dapat membatalkan pengumpulan hanya sebelum dinilai
+      allow delete: if isSiswa()
+        && resource.data.siswa_id == request.auth.uid
+        && isSubmissionUngraded(resource.data);
+    }
+
+    // ===== 5. Notifikasi =====
+    match /notifikasi/{notifId} {
+      allow read: if isSignedIn() && resource.data.recipient_id == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.sender_id == request.auth.uid
+        && request.resource.data.recipient_id is string
+        && request.resource.data.is_read == false;
+      allow update: if isSignedIn()
+        && resource.data.recipient_id == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_read']);
+      allow delete: if isSignedIn() && resource.data.recipient_id == request.auth.uid;
+    }
+
+    // ===== Default Deny =====
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

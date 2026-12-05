@@ -1,13 +1,20 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../models/mapel_model.dart';
 import '../../models/task_model.dart';
 import '../../services/mapel_service.dart';
+import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/app_palette.dart';
+import '../../widgets/app_empty_state.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/neo_card.dart';
+import '../../widgets/notification_bell_button.dart';
+import '../../widgets/responsive_container.dart';
+import '../../widgets/shimmer_skeleton.dart';
+import '../../widgets/tactile_tap.dart';
 import '../subject_detail/subject_detail_screen.dart';
 import '../subject_form/subject_form_screen.dart';
 
@@ -24,7 +31,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
   final _searchController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   String _searchQuery = '';
-  List<SubjectModel> _currentSubjects = [];
+  List<MapelModel> _currentSubjects = [];
 
   final List<Color> _cardAccentColors = const [
     Color(0xFF3B82F6),
@@ -67,7 +74,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
       barrierDismissible: false,
       builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (modalContext, setDialogState) {
             return AlertDialog(
               backgroundColor: AppColors.surface,
               shape: RoundedRectangleBorder(
@@ -129,7 +136,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                           }
 
                           final alreadyJoined = _currentSubjects.any(
-                            (s) => s.code.toLowerCase() == code,
+                            (s) => s.kodeMapel.toLowerCase() == code,
                           );
 
                           if (alreadyJoined) {
@@ -150,15 +157,19 @@ class _SubjectScreenState extends State<SubjectScreen> {
                               siswaId: currentUid,
                             );
 
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext);
+                            }
                             if (!mounted) return;
-                            Navigator.pop(dialogContext);
                             _showSnackBar(
                               'Berhasil bergabung ke kelas "${joinedMapel.namaMapel}"',
                               AppColors.statusSelesai,
                             );
                           } catch (e) {
+                            if (modalContext.mounted) {
+                              setDialogState(() => isJoining = false);
+                            }
                             if (!mounted) return;
-                            setDialogState(() => isJoining = false);
                             _showSnackBar(
                               e.toString().replaceAll('Exception: ', ''),
                               AppColors.statusBelum,
@@ -191,387 +202,429 @@ class _SubjectScreenState extends State<SubjectScreen> {
     );
   }
 
+  Future<void> _openCreateSubject() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const SubjectFormScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isSiswa = widget.role.toLowerCase() == 'siswa';
     final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
 
-    final Stream<QuerySnapshot> subjectStream = isSiswa
-        ? FirebaseFirestore.instance
-            .collection('mata_pelajaran')
-            .where('siswa_ids', arrayContains: currentUid)
-            .snapshots()
-        : FirebaseFirestore.instance
-            .collection('mata_pelajaran')
-            .where('guru_id', isEqualTo: currentUid)
-            .snapshots();
+    final Stream<List<MapelModel>> subjectStream = isSiswa
+        ? MapelService().getMapelSiswa(currentUid)
+        : MapelService().getMapelGuru(currentUid);
 
     return Scaffold(
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 100.0),
-        child: FloatingActionButton.extended(
-          onPressed: () async {
-            if (isSiswa) {
-              _showJoinClassDialog();
-            } else {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const SubjectFormScreen(),
-                ),
-              );
-            }
-          },
-          backgroundColor: AppColors.primary,
-          elevation: 4,
-          icon: Icon(
-            isSiswa ? Icons.vpn_key_rounded : Icons.add_rounded,
-            color: Colors.white,
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: isSiswa
+                ? AppPalette.cyanGradient
+                : AppPalette.buttonGradient,
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: AppPalette.glowShadow(
+              isSiswa ? AppPalette.cyan : AppPalette.indigo,
+            ),
           ),
-          label: Text(
-            isSiswa ? 'GABUNG KELAS' : 'TAMBAH MAPEL',
-            style: GoogleFonts.outfit(
-              fontWeight: FontWeight.bold,
+          child: FloatingActionButton.extended(
+            heroTag: 'fab_subject_action',
+            onPressed: () {
+              if (isSiswa) {
+                _showJoinClassDialog();
+              } else {
+                _openCreateSubject();
+              }
+            },
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            highlightElevation: 0,
+            icon: Icon(
+              isSiswa ? Icons.vpn_key_rounded : Icons.add_rounded,
               color: Colors.white,
+            ),
+            label: Text(
+              isSiswa ? 'GABUNG KELAS' : 'TAMBAH MAPEL',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
             ),
           ),
         ),
       ),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      body: AppPalette.buildAuroraBackground(
+        child: SafeArea(
+          bottom: false,
+          child: ResponsiveContainer(
+            maxWidth: 760,
+            child: Column(
+              children: [
+                // Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Mata Pelajaran',
-                        style: GoogleFonts.outfit(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        isSiswa
-                            ? 'Daftar kelas yang kamu ikuti'
-                            : 'Kelola seluruh kelas & kode akses',
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            // Search Bar Adaptif Dark/Light Mode
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (value) {
-                    setState(() {
-                      _searchQuery = value;
-                    });
-                  },
-                  style: GoogleFonts.inter(color: AppColors.textPrimary),
-                  decoration: InputDecoration(
-                    hintText: 'Cari mata pelajaran, kelas, kode...',
-                    hintStyle:
-                        GoogleFonts.inter(color: AppColors.textSecondary),
-                    border: InputBorder.none,
-                    icon: Icon(Icons.search_rounded, color: AppColors.primary),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: Icon(Icons.close_rounded,
-                                size: 18, color: AppColors.textSecondary),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-            ),
-
-            Expanded(
-              child: StreamBuilder<QuerySnapshot>(
-                stream: subjectStream,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Text(
-                        'Gagal memuat mata pelajaran: ${snapshot.error}',
-                        textAlign: TextAlign.center,
-                        style:
-                            GoogleFonts.inter(color: AppColors.textSecondary),
-                      ),
-                    );
-                  }
-
-                  final docs = snapshot.data?.docs ?? [];
-                  _currentSubjects = docs
-                      .map((doc) => SubjectModel.fromFirestore(
-                          doc.data() as Map<String, dynamic>, doc.id))
-                      .toList();
-
-                  final filteredSubjects = _currentSubjects.where((s) {
-                    if (_searchQuery.isEmpty) return true;
-                    final query = _searchQuery.toLowerCase();
-                    return s.name.toLowerCase().contains(query) ||
-                        s.code.toLowerCase().contains(query) ||
-                        s.className.toLowerCase().contains(query);
-                  }).toList();
-
-                  if (filteredSubjects.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                      Expanded(
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(18),
-                              decoration: BoxDecoration(
-                                color:
-                                    AppColors.primary.withValues(alpha: 0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.menu_book_rounded,
-                                size: 40,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
                             Text(
-                              _searchQuery.isNotEmpty
-                                  ? 'Mata Pelajaran Tidak Ditemukan'
-                                  : 'Belum Ada Mata Pelajaran',
+                              'Mata Pelajaran',
                               style: GoogleFonts.outfit(
-                                fontSize: 18,
+                                fontSize: 28,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 4),
                             Text(
-                              _searchQuery.isNotEmpty
-                                  ? 'Coba kata kunci pencarian lain.'
-                                  : (isSiswa
-                                      ? 'Tekan tombol GABUNG KELAS di bawah dan masukkan kode dari guru.'
-                                      : 'Tekan tombol TAMBAH MAPEL di bawah untuk membuat kelas pertama Anda.'),
-                              textAlign: TextAlign.center,
+                              isSiswa
+                                  ? 'Daftar kelas yang kamu ikuti'
+                                  : 'Kelola seluruh kelas & kode akses',
                               style: GoogleFonts.inter(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: AppColors.textSecondary,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    );
-                  }
+                      const SizedBox(width: 12),
+                      NotificationBellButton(role: widget.role),
+                    ],
+                  ),
+                ),
 
-                  return StreamBuilder<QuerySnapshot>(
-                    stream: isSiswa
-                        ? Stream<QuerySnapshot>.empty()
-                        : FirebaseFirestore.instance
-                            .collection('tugas')
-                            .where('guru_id', isEqualTo: currentUid)
-                            .snapshots(),
-                    builder: (context, taskSnapshot) {
-                      final allTeacherTasks = taskSnapshot.data?.docs ?? [];
+                // Search Bar selaras dengan tema Ocean Aurora
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: AppPalette.cardSurface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AppPalette.subtleBorder),
+                      boxShadow: AppPalette.cardShadow,
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: (value) {
+                        setState(() {
+                          _searchQuery = value;
+                        });
+                      },
+                      style: GoogleFonts.inter(color: AppColors.textPrimary),
+                      decoration: InputDecoration(
+                        hintText: 'Cari mata pelajaran, kelas, kode...',
+                        hintStyle:
+                            GoogleFonts.inter(color: AppColors.textSecondary),
+                        border: InputBorder.none,
+                        icon: const Icon(Icons.search_rounded,
+                            color: AppPalette.indigo),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Hapus pencarian',
+                                icon: Icon(Icons.close_rounded,
+                                    size: 18, color: AppColors.textSecondary),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                              )
+                            : null,
+                      ),
+                    ),
+                  ),
+                ),
 
-                      return ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(24, 4, 24, 120),
-                        itemCount: filteredSubjects.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(height: 16),
-                        itemBuilder: (context, index) {
-                          final subject = filteredSubjects[index];
-                          final accentColor = _cardAccentColors[
-                              index % _cardAccentColors.length];
-                          final taskCount = allTeacherTasks.where((doc) {
-                            final data = doc.data() as Map<String, dynamic>;
-                            return (data['mapel_id'] ??
-                                    data['subjectCode']) ==
-                                subject.code;
-                          }).length;
+                Expanded(
+                  child: StreamBuilder<List<MapelModel>>(
+                    stream: subjectStream,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const ShimmerListPlaceholder(itemCount: 4);
+                      }
 
-                          return GestureDetector(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => SubjectDetailScreen(
-                                    subject: subject,
-                                    role: widget.role,
-                                  ),
-                                ),
-                              );
+                      if (snapshot.hasError) {
+                        return SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+                          child: AppEmptyState(
+                            icon: Icons.cloud_off_rounded,
+                            title: 'Gagal Memuat Pelajaran',
+                            subtitle:
+                                'Periksa koneksi internet Anda lalu coba buka ulang halaman ini.',
+                            iconGradient: AppPalette.roseGradient,
+                            glowColor: AppPalette.rose,
+                          ),
+                        );
+                      }
+
+                      _currentSubjects = snapshot.data ?? [];
+
+                      final filteredSubjects = _currentSubjects.where((s) {
+                        if (_searchQuery.isEmpty) return true;
+                        final query = _searchQuery.toLowerCase();
+                        return s.namaMapel.toLowerCase().contains(query) ||
+                            s.kodeMapel.toLowerCase().contains(query) ||
+                            s.kelas.toLowerCase().contains(query);
+                      }).toList();
+
+                      if (filteredSubjects.isEmpty) {
+                        final isSearching = _searchQuery.isNotEmpty;
+                        return SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+                          child: AppEmptyState(
+                            icon: isSearching
+                                ? Icons.search_off_rounded
+                                : Icons.menu_book_rounded,
+                            title: isSearching
+                                ? 'Mata Pelajaran Tidak Ditemukan'
+                                : 'Belum Ada Mata Pelajaran',
+                            subtitle: isSearching
+                                ? 'Coba kata kunci pencarian lain atau reset pencarian.'
+                                : (isSiswa
+                                    ? 'Masukkan kode kelas dari guru untuk mulai bergabung dan melihat tugas.'
+                                    : 'Buat kelas pertama Anda agar siswa bisa bergabung menggunakan kode akses.'),
+                            actionLabel: isSearching
+                                ? 'Reset Pencarian'
+                                : (isSiswa ? 'Gabung Kelas' : 'Tambah Mapel'),
+                            actionIcon: isSearching
+                                ? Icons.refresh_rounded
+                                : (isSiswa
+                                    ? Icons.vpn_key_rounded
+                                    : Icons.add_rounded),
+                            iconGradient: isSiswa
+                                ? AppPalette.cyanGradient
+                                : AppPalette.buttonGradient,
+                            glowColor:
+                                isSiswa ? AppPalette.cyan : AppPalette.indigo,
+                            onAction: () {
+                              if (isSearching) {
+                                _searchController.clear();
+                                setState(() => _searchQuery = '');
+                              } else if (isSiswa) {
+                                _showJoinClassDialog();
+                              } else {
+                                _openCreateSubject();
+                              }
                             },
-                            child: NeoCard(
-                              padding: const EdgeInsets.all(18),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
+                          ),
+                        );
+                      }
+
+                      return StreamBuilder<List<TaskModel>>(
+                        stream: isSiswa
+                            ? Stream.value(const <TaskModel>[])
+                            : TaskService().watchTasksByGuru(currentUid),
+                        builder: (context, taskSnapshot) {
+                          final allTeacherTasks = taskSnapshot.data ?? [];
+
+                          return ListView.separated(
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(24, 4, 24, 120),
+                            itemCount: filteredSubjects.length,
+                            separatorBuilder: (context, index) =>
+                                const SizedBox(height: 16),
+                            itemBuilder: (context, index) {
+                              final subject = filteredSubjects[index];
+                              final accentColor = _cardAccentColors[
+                                  index % _cardAccentColors.length];
+                              final taskCount = allTeacherTasks
+                                  .where(
+                                      (t) => t.subjectCode == subject.kodeMapel)
+                                  .length;
+
+                              return TactileTap(
+                                semanticLabel:
+                                    'Mata pelajaran ${subject.namaMapel}',
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => SubjectDetailScreen(
+                                        subject: subject,
+                                        role: widget.role,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: NeoCard(
+                                  accentColor: accentColor,
+                                  padding: const EdgeInsets.all(18),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Container(
-                                        width: 52,
-                                        height: 52,
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            colors: [
-                                              accentColor,
-                                              accentColor.withValues(
-                                                  alpha: 0.78),
-                                            ],
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                          ),
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                        ),
-                                        child: const Icon(
-                                          Icons.class_rounded,
-                                          color: Colors.white,
-                                          size: 26,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              subject.name,
-                                              style: GoogleFonts.outfit(
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.bold,
-                                                color: AppColors.textPrimary,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              isSiswa
-                                                  ? 'Guru: ${subject.teacher}'
-                                                  : '${subject.studentIds.length} Siswa • $taskCount Tugas',
-                                              style: GoogleFonts.inter(
-                                                fontSize: 13,
-                                                color: AppColors.textSecondary,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Icon(
-                                        Icons.chevron_right_rounded,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Divider(
-                                      color: AppColors.divider, height: 1),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    children: [
-                                      _buildMiniChip(
-                                        icon: Icons.meeting_room_rounded,
-                                        label: subject.className,
-                                        color: accentColor,
-                                      ),
-                                      if (subject.major.isNotEmpty) ...[
-                                        const SizedBox(width: 8),
-                                        _buildMiniChip(
-                                          icon: Icons.school_rounded,
-                                          label: subject.major,
-                                          color: AppColors.textSecondary,
-                                        ),
-                                      ],
-                                      const Spacer(),
-                                      if (!isSiswa)
-                                        InkWell(
-                                          onTap: () {
-                                            Clipboard.setData(ClipboardData(
-                                                text: subject.code));
-                                            _showSnackBar(
-                                              'Kode kelas "${subject.code}" disalin',
-                                              AppColors.statusSelesai,
-                                            );
-                                          },
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 10, vertical: 6),
+                                      Row(
+                                        children: [
+                                          Container(
+                                            width: 52,
+                                            height: 52,
                                             decoration: BoxDecoration(
-                                              color: AppColors.primary
-                                                  .withValues(alpha: 0.12),
+                                              gradient: LinearGradient(
+                                                colors: [
+                                                  accentColor,
+                                                  accentColor.withValues(
+                                                      alpha: 0.78),
+                                                ],
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                              ),
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                                  BorderRadius.circular(14),
+                                              boxShadow: AppPalette.glowShadow(
+                                                  accentColor),
                                             ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
+                                            child: const Icon(
+                                              Icons.class_rounded,
+                                              color: Colors.white,
+                                              size: 26,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 14),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                  subject.code,
+                                                  subject.namaMapel,
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                   style: GoogleFonts.outfit(
-                                                    fontSize: 12,
+                                                    fontSize: 18,
                                                     fontWeight: FontWeight.bold,
-                                                    color: AppColors.primary,
+                                                    color:
+                                                        AppColors.textPrimary,
                                                   ),
                                                 ),
-                                                const SizedBox(width: 4),
-                                                Icon(
-                                                  Icons.copy_rounded,
-                                                  size: 13,
-                                                  color: AppColors.primary,
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  isSiswa
+                                                      ? 'Guru: ${subject.namaGuru}'
+                                                      : '${subject.siswaIds.length} Siswa • $taskCount Tugas',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: GoogleFonts.inter(
+                                                    fontSize: 13,
+                                                    color:
+                                                        AppColors.textSecondary,
+                                                  ),
                                                 ),
                                               ],
                                             ),
                                           ),
-                                        ),
+                                          Icon(
+                                            Icons.chevron_right_rounded,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 14),
+                                      Divider(
+                                          color: AppColors.divider, height: 1),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Wrap(
+                                              spacing: 8,
+                                              runSpacing: 6,
+                                              children: [
+                                                _buildMiniChip(
+                                                  icon:
+                                                      Icons.meeting_room_rounded,
+                                                  label: subject.kelas,
+                                                  color: accentColor,
+                                                ),
+                                                if (subject.jurusan.isNotEmpty)
+                                                  _buildMiniChip(
+                                                    icon: Icons.school_rounded,
+                                                    label: subject.jurusan,
+                                                    color:
+                                                        AppColors.textSecondary,
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                          if (!isSiswa) ...[
+                                            const SizedBox(width: 8),
+                                            TactileTap(
+                                              semanticLabel:
+                                                  'Salin kode ${subject.kodeMapel}',
+                                              onTap: () {
+                                                HapticFeedback.mediumImpact();
+                                                Clipboard.setData(ClipboardData(
+                                                    text: subject.kodeMapel));
+                                                _showSnackBar(
+                                                  'Kode kelas "${subject.kodeMapel}" disalin',
+                                                  AppColors.statusSelesai,
+                                                );
+                                              },
+                                              child: Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 7),
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.primary
+                                                      .withValues(alpha: 0.12),
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      subject.kodeMapel,
+                                                      style: GoogleFonts.outfit(
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color:
+                                                            AppColors.primary,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 4),
+                                                    Icon(
+                                                      Icons.copy_rounded,
+                                                      size: 13,
+                                                      color: AppColors.primary,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
                                     ],
                                   ),
-                                ],
-                              ),
-                            ),
+                                ),
+                              );
+                            },
                           );
                         },
                       );
                     },
-                  );
-                },
-              ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
