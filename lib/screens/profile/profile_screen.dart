@@ -13,6 +13,7 @@ import '../../theme/theme_manager.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
 import '../../utils/status_helpers.dart';
+import '../../widgets/app_info_dialogs.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/neo_card.dart';
 import '../../widgets/primary_button.dart';
@@ -385,115 +386,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 _buildMenuTile(
                   title: 'Bantuan',
-                  subtitle: 'Pusat bantuan & FAQ',
+                  subtitle: 'Panduan penggunaan & kontak',
                   icon: Icons.help_outline_rounded,
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        backgroundColor: AppColors.surface,
-                        title: Text(
-                          'Pusat Bantuan',
-                          style: GoogleFonts.outfit(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        content: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Jika Anda mengalami kendala, silakan hubungi layanan bantuan kami:',
-                              style: GoogleFonts.inter(
-                                color: AppColors.textSecondary,
-                                fontSize: 14,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.message_rounded,
-                                  size: 20,
-                                  color: AppColors.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'WhatsApp: 0812-3456-7890',
-                                  style: GoogleFonts.inter(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.email_rounded,
-                                  size: 20,
-                                  color: AppColors.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Email: support@bsi.ac.id',
-                                  style: GoogleFonts.inter(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.access_time_rounded,
-                                  size: 20,
-                                  color: AppColors.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Senin - Jumat (08:00 - 17:00)',
-                                  style: GoogleFonts.inter(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: Text(
-                              'TUTUP',
-                              style: GoogleFonts.outfit(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                  onTap: () => AppInfoDialogs.showHelpDialog(context),
                 ),
                 _buildMenuTile(
                   title: 'Tentang Aplikasi',
-                  subtitle: 'Versi 1.0.0',
+                  subtitle: 'Versi 1.0.0 • TugasKu',
                   icon: Icons.info_outline_rounded,
-                  onTap: () {
-                    showAboutDialog(
-                      context: context,
-                      applicationName: 'TugasKu',
-                      applicationVersion: '1.0.0',
-                      applicationLegalese: '© 2026 SMA Negeri 1 Jakarta',
-                    );
-                  },
+                  onTap: () => AppInfoDialogs.showAboutAppDialog(context),
                 ),
 
                 const SizedBox(height: 32),

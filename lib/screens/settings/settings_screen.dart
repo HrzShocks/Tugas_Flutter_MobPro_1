@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../utils/app_colors.dart';
 import '../../theme/theme_manager.dart';
+import '../../widgets/app_info_dialogs.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -57,34 +58,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           _buildListTile(
             title: 'Bantuan',
-            subtitle: 'Pusat bantuan & FAQ',
+            subtitle: 'Panduan penggunaan & kontak',
             icon: Icons.help_outline_rounded,
-            onTap: () {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  backgroundColor: AppColors.surface,
-                  title: Text('Pusat Bantuan', style: GoogleFonts.outfit(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
-                  content: Text('Silakan hubungi admin sekolah Anda apabila mengalami kendala aplikasi.', style: GoogleFonts.inter(color: AppColors.textSecondary)),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(context), child: Text('TUTUP', style: GoogleFonts.outfit(color: AppColors.primary, fontWeight: FontWeight.bold)))
-                  ],
-                ),
-              );
-            },
+            onTap: () => AppInfoDialogs.showHelpDialog(context),
           ),
           _buildListTile(
             title: 'Tentang Aplikasi',
-            subtitle: 'Versi 1.0.0',
+            subtitle: 'Versi 1.0.0 • TugasKu',
             icon: Icons.info_outline_rounded,
-            onTap: () {
-              showAboutDialog(
-                context: context,
-                applicationName: 'TugasKu',
-                applicationVersion: '1.0.0',
-                applicationLegalese: '© 2026 SMA Negeri 1 Jakarta',
-              );
-            },
+            onTap: () => AppInfoDialogs.showAboutAppDialog(context),
           ),
         ],
       ),
