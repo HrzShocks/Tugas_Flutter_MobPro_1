@@ -212,10 +212,14 @@ class DashboardScreen extends StatelessWidget {
         totalTugas == 0 ? 0.0 : (selesaiCount / totalTugas).clamp(0.0, 1.0);
 
     final priorityTasks = [...tasks]..sort((a, b) {
-        if (a.status != 'Selesai' && b.status == 'Selesai') return -1;
-        if (a.status == 'Selesai' && b.status != 'Selesai') return 1;
-        if (a.priority == 'Tinggi' && b.priority != 'Tinggi') return -1;
-        if (a.priority != 'Tinggi' && b.priority == 'Tinggi') return 1;
+        final aDone = a.status == 'Selesai' || a.status == 'Selesai (Terlambat)';
+        final bDone = b.status == 'Selesai' || b.status == 'Selesai (Terlambat)';
+        if (aDone != bDone) return aDone ? 1 : -1;
+        final aDate = TaskModel.parseIndonesianDate(a.deadline);
+        final bDate = TaskModel.parseIndonesianDate(b.deadline);
+        if (aDate != null && bDate != null) {
+          return aDate.compareTo(bDate);
+        }
         return 0;
       });
 
@@ -527,12 +531,12 @@ class DashboardScreen extends StatelessWidget {
 
             const SizedBox(height: 28),
 
-            // Section Header Tugas Prioritas
+            // Section Header Tugas Terdekat
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Tugas Prioritas',
+                  'Tugas Terdekat',
                   style: GoogleFonts.outfit(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,

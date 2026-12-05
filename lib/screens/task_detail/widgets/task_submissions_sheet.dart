@@ -9,6 +9,33 @@ import '../../../services/submission_service.dart';
 import '../../../utils/app_colors.dart';
 import '../../../widgets/custom_text_field.dart';
 
+class GradeValidator {
+  static String? validate(String? value) {
+    final raw = (value ?? '').trim().replaceAll(',', '.');
+    if (raw.isEmpty) {
+      return 'Nilai tidak boleh kosong';
+    }
+    final parsed = double.tryParse(raw);
+    if (parsed == null || parsed.isNaN || parsed.isInfinite) {
+      return 'Masukkan angka yang valid (0 - 100)';
+    }
+    if (parsed < 0 || parsed > 100) {
+      return 'Nilai harus antara 0 sampai 100';
+    }
+    return null;
+  }
+
+  static String normalize(String value) {
+    final raw = value.trim().replaceAll(',', '.');
+    final parsed = double.tryParse(raw);
+    if (parsed == null) return value.trim();
+    if (parsed == parsed.roundToDouble()) {
+      return parsed.toInt().toString();
+    }
+    return parsed.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+}
+
 class TaskSubmissionsSheet extends StatelessWidget {
   final String taskId;
 
@@ -18,9 +45,12 @@ class TaskSubmissionsSheet extends StatelessWidget {
   });
 
   void _showGradeDialog(BuildContext rootContext, PengumpulanModel submission) {
+    final formKey = GlobalKey<FormState>();
     final gradeController = TextEditingController(text: submission.nilai ?? '');
     final feedbackController =
         TextEditingController(text: submission.catatanGuru ?? '');
+    final hasExistingGrade =
+        submission.nilai != null && submission.nilai!.trim().isNotEmpty;
     bool isSaving = false;
 
     showDialog(
@@ -40,24 +70,68 @@ class TaskSubmissionsSheet extends StatelessWidget {
                 color: AppColors.textPrimary,
               ),
             ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CustomTextField(
-                  controller: gradeController,
-                  label: 'Nilai (0 - 100)',
-                  hint: 'Contoh: 95',
-                  icon: Icons.score_rounded,
-                  keyboardType: TextInputType.number,
-                ),
-                const SizedBox(height: 16),
-                CustomTextField(
-                  controller: feedbackController,
-                  label: 'Feedback / Catatan Guru',
-                  hint: 'Contoh: Pengerjaan sangat rapi dan tepat waktu',
-                  icon: Icons.comment_outlined,
-                ),
-              ],
+            content: Form(
+              key: formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (hasExistingGrade) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.statusProses.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.edit_note_rounded,
+                            size: 16,
+                            color: AppColors.statusProses,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Mengubah nilai sebelumnya: ${submission.nilai}',
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.statusProses,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  CustomTextField(
+                    controller: gradeController,
+                    label: 'Nilai (0 - 100)',
+                    hint: 'Contoh: 95',
+                    icon: Icons.score_rounded,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
+                    validator: GradeValidator.validate,
+                  ),
+                  const SizedBox(height: 16),
+                  CustomTextField(
+                    controller: feedbackController,
+                    label: 'Feedback / Catatan Guru',
+                    hint: 'Contoh: Pengerjaan sangat rapi dan tepat waktu',
+                    icon: Icons.comment_outlined,
+                  ),
+                ],
+              ),
             ),
             actions: [
               TextButton(
@@ -75,16 +149,11 @@ class TaskSubmissionsSheet extends StatelessWidget {
                 onPressed: isSaving
                     ? null
                     : () async {
-                        final nilaiText = gradeController.text.trim();
-                        if (nilaiText.isEmpty) {
-                          ScaffoldMessenger.of(rootContext).showSnackBar(
-                            SnackBar(
-                              content: const Text('Nilai tidak boleh kosong'),
-                              backgroundColor: AppColors.statusBelum,
-                            ),
-                          );
+                        if (!(formKey.currentState?.validate() ?? false)) {
                           return;
                         }
+                        final nilaiText =
+                            GradeValidator.normalize(gradeController.text);
 
                         final docId = submission.id;
                         if (docId == null || docId.isEmpty) return;

@@ -19,31 +19,23 @@ class TaskCard extends StatelessWidget {
   });
 
   Color _getAccentColor() {
-    if (task.status == 'Selesai' || task.status == 'Selesai (Terlambat)') {
-      return AppPalette.emerald;
-    }
-    switch (task.priority) {
-      case 'Tinggi':
-        return AppPalette.rose;
-      case 'Sedang':
-        return AppPalette.amber;
-      default:
-        return AppPalette.cyan;
-    }
+    final isDone =
+        task.status == 'Selesai' || task.status == 'Selesai (Terlambat)';
+    if (isDone) return AppPalette.emerald;
+    return StatusHelpers.deadlineCountdownColor(task.deadline, isDone: false);
   }
 
   Gradient _getAccentGradient() {
-    if (task.status == 'Selesai' || task.status == 'Selesai (Terlambat)') {
-      return AppPalette.emeraldGradient;
-    }
-    switch (task.priority) {
-      case 'Tinggi':
-        return AppPalette.roseGradient;
-      case 'Sedang':
-        return AppPalette.amberGradient;
-      default:
-        return AppPalette.cyanGradient;
-    }
+    final isDone =
+        task.status == 'Selesai' || task.status == 'Selesai (Terlambat)';
+    if (isDone) return AppPalette.emeraldGradient;
+    final countdown = StatusHelpers.deadlineCountdownColor(
+      task.deadline,
+      isDone: false,
+    );
+    if (countdown == AppPalette.rose) return AppPalette.roseGradient;
+    if (countdown == AppPalette.amber) return AppPalette.amberGradient;
+    return AppPalette.cyanGradient;
   }
 
   @override
@@ -59,7 +51,7 @@ class TaskCard extends StatelessWidget {
     } else if (isDone) {
       badgeText = 'Selesai';
     } else {
-      badgeText = task.priority;
+      badgeText = task.status.isNotEmpty ? task.status : 'Aktif';
     }
 
     final countdownLabel = StatusHelpers.deadlineCountdownLabel(

@@ -293,7 +293,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         final effectiveFeedback = submission?.catatanGuru;
 
         final statusColor = StatusHelpers.getStatusColor(effectiveStatus);
-        final priorityColor = StatusHelpers.getPriorityColor(_task.priority);
         final displayStatus = StatusHelpers.getDisplayStatus(
           widget.role,
           effectiveStatus,
@@ -378,16 +377,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         Icons.event_available_rounded,
                         'Tenggat Waktu',
                         _task.deadline,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(color: AppColors.divider, height: 1),
-                      ),
-                      _buildInfoRow(
-                        Icons.flag_outlined,
-                        'Prioritas',
-                        _task.priority,
-                        valueColor: priorityColor,
                       ),
                     ],
                   ),

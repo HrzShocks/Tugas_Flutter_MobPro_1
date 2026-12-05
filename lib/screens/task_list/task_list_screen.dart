@@ -28,7 +28,7 @@ class TaskListScreen extends StatefulWidget {
 class _TaskListScreenState extends State<TaskListScreen> {
   final _searchController = TextEditingController();
   String _selectedFilter = 'Semua';
-  String _sortMode = 'Deadline'; // 'Deadline' atau 'Prioritas'
+  String _sortMode = 'Deadline'; // 'Deadline' atau 'Judul'
   String _searchQuery = '';
 
   bool get _isSiswa => widget.role.toLowerCase() == 'siswa';
@@ -45,17 +45,6 @@ class _TaskListScreenState extends State<TaskListScreen> {
       _searchQuery = '';
       _selectedFilter = 'Semua';
     });
-  }
-
-  int _priorityRank(String priority) {
-    switch (priority.toLowerCase()) {
-      case 'tinggi':
-        return 0;
-      case 'sedang':
-        return 1;
-      default:
-        return 2;
-    }
   }
 
   List<TaskModel> _applyFilterAndSearch(List<TaskModel> tasks) {
@@ -89,9 +78,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
       final bDone = b.status == 'Selesai' || b.status == 'Selesai (Terlambat)';
       if (aDone != bDone) return aDone ? 1 : -1;
 
-      if (_sortMode == 'Prioritas') {
-        final pCmp = _priorityRank(a.priority).compareTo(_priorityRank(b.priority));
-        if (pCmp != 0) return pCmp;
+      if (_sortMode == 'Judul') {
+        return a.title.toLowerCase().compareTo(b.title.toLowerCase());
       }
 
       final aDate = TaskModel.parseIndonesianDate(a.deadline);
@@ -135,7 +123,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
               semanticLabel: 'Urutkan berdasarkan $_sortMode',
               onTap: () {
                 setState(() {
-                  _sortMode = isDeadline ? 'Prioritas' : 'Deadline';
+                  _sortMode = isDeadline ? 'Judul' : 'Deadline';
                 });
               },
               child: Container(
