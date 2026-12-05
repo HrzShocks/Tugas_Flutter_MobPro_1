@@ -28,6 +28,7 @@ class TaskListScreen extends StatefulWidget {
 class _TaskListScreenState extends State<TaskListScreen> {
   final _searchController = TextEditingController();
   String _selectedFilter = 'Semua';
+  String _sortMode = 'Deadline'; // 'Deadline' atau 'Prioritas'
   String _searchQuery = '';
 
   bool get _isSiswa => widget.role.toLowerCase() == 'siswa';
@@ -46,8 +47,19 @@ class _TaskListScreenState extends State<TaskListScreen> {
     });
   }
 
+  int _priorityRank(String priority) {
+    switch (priority.toLowerCase()) {
+      case 'tinggi':
+        return 0;
+      case 'sedang':
+        return 1;
+      default:
+        return 2;
+    }
+  }
+
   List<TaskModel> _applyFilterAndSearch(List<TaskModel> tasks) {
-    return tasks.where((task) {
+    final filtered = tasks.where((task) {
       final query = _searchQuery.trim().toLowerCase();
       final matchesSearch = query.isEmpty ||
           task.title.toLowerCase().contains(query) ||
@@ -71,6 +83,26 @@ class _TaskListScreenState extends State<TaskListScreen> {
 
       return false;
     }).toList();
+
+    filtered.sort((a, b) {
+      final aDone = a.status == 'Selesai' || a.status == 'Selesai (Terlambat)';
+      final bDone = b.status == 'Selesai' || b.status == 'Selesai (Terlambat)';
+      if (aDone != bDone) return aDone ? 1 : -1;
+
+      if (_sortMode == 'Prioritas') {
+        final pCmp = _priorityRank(a.priority).compareTo(_priorityRank(b.priority));
+        if (pCmp != 0) return pCmp;
+      }
+
+      final aDate = TaskModel.parseIndonesianDate(a.deadline);
+      final bDate = TaskModel.parseIndonesianDate(b.deadline);
+      if (aDate != null && bDate != null) {
+        return aDate.compareTo(bDate);
+      }
+      return 0;
+    });
+
+    return filtered;
   }
 
   Widget _buildFilterRow(List<TaskModel> allTasks) {
@@ -94,9 +126,50 @@ class _TaskListScreenState extends State<TaskListScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 24),
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        itemCount: filters.length,
+        itemCount: filters.length + 1,
         separatorBuilder: (context, index) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
+          if (index == filters.length) {
+            final isDeadline = _sortMode == 'Deadline';
+            return TactileTap(
+              semanticLabel: 'Urutkan berdasarkan $_sortMode',
+              onTap: () {
+                setState(() {
+                  _sortMode = isDeadline ? 'Prioritas' : 'Deadline';
+                });
+              },
+              child: Container(
+                alignment: Alignment.center,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                decoration: BoxDecoration(
+                  color: AppPalette.cardSurfaceAlt,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppPalette.subtleBorder),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.swap_vert_rounded,
+                      size: 16,
+                      color: AppPalette.indigo,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      _sortMode,
+                      style: GoogleFonts.inter(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
           final filter = filters[index];
           final isSelected = _selectedFilter == filter;
           final count = filter == 'Semua'

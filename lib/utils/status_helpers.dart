@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../models/task_model.dart';
 import 'app_colors.dart';
+import 'app_palette.dart';
 
 class StatusHelpers {
   static Color getPriorityColor(String priority) {
@@ -38,35 +40,59 @@ class StatusHelpers {
     return status;
   }
 
-  static bool isLate(String deadline) {
-    final parts = deadline.split(' ');
-    if (parts.length != 3) return false;
-    
-    final day = int.tryParse(parts[0]);
-    final year = int.tryParse(parts[2]);
-    final monthStr = parts[1].toLowerCase();
-    
-    int month = 1;
-    switch (monthStr) {
-      case 'januari': month = 1; break;
-      case 'februari': month = 2; break;
-      case 'maret': month = 3; break;
-      case 'april': month = 4; break;
-      case 'mei': month = 5; break;
-      case 'juni': month = 6; break;
-      case 'juli': month = 7; break;
-      case 'agustus': month = 8; break;
-      case 'september': month = 9; break;
-      case 'oktober': month = 10; break;
-      case 'november': month = 11; break;
-      case 'desember': month = 12; break;
-    }
-    
-    if (day == null || year == null) return false;
-    
-    final deadlineDate = DateTime(year, month, day, 23, 59, 59); // End of the day
-    final now = DateTime.now();
-    
-    return now.isAfter(deadlineDate);
+  static DateTime? parseDeadline(String deadline) =>
+      TaskModel.parseIndonesianDate(deadline);
+
+  /// Selisih hari kalender antara hari ini dan tanggal tenggat.
+  /// `0` = hari ini, `1` = besok, negatif = sudah lewat.
+  static int? daysRemaining(String deadline, {DateTime? now}) {
+    final parsed = parseDeadline(deadline);
+    if (parsed == null) return null;
+    final ref = now ?? DateTime.now();
+    final today = DateTime(ref.year, ref.month, ref.day);
+    final target = DateTime(parsed.year, parsed.month, parsed.day);
+    return target.difference(today).inDays;
+  }
+
+  static bool isLate(String deadline, {DateTime? now}) {
+    final parsed = parseDeadline(deadline);
+    if (parsed == null) return false;
+    final deadlineEnd = DateTime(parsed.year, parsed.month, parsed.day, 23, 59, 59);
+    return (now ?? DateTime.now()).isAfter(deadlineEnd);
+  }
+
+  static bool isDueSoon(String deadline, {DateTime? now}) {
+    final days = daysRemaining(deadline, now: now);
+    return days != null && days >= 0 && days <= 2;
+  }
+
+  /// Label countdown tenggat untuk ditampilkan pada kartu & detail tugas.
+  /// Mengembalikan `null` jika tugas sudah selesai atau tenggat masih >7 hari.
+  static String? deadlineCountdownLabel(
+    String deadline, {
+    bool isDone = false,
+    DateTime? now,
+  }) {
+    if (isDone) return null;
+    final days = daysRemaining(deadline, now: now);
+    if (days == null) return null;
+    if (days < 0) return 'Terlambat ${days.abs()} hari';
+    if (days == 0) return 'Hari Ini!';
+    if (days == 1) return 'Besok';
+    if (days <= 7) return '$days hari lagi';
+    return null;
+  }
+
+  static Color deadlineCountdownColor(
+    String deadline, {
+    bool isDone = false,
+    DateTime? now,
+  }) {
+    if (isDone) return AppPalette.emerald;
+    final days = daysRemaining(deadline, now: now);
+    if (days == null) return AppPalette.cyan;
+    if (days <= 0) return AppPalette.rose;
+    if (days <= 2) return AppPalette.amber;
+    return AppPalette.oceanBright;
   }
 }
