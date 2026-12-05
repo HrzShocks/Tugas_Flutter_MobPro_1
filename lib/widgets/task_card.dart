@@ -51,7 +51,12 @@ class TaskCard extends StatelessWidget {
     } else if (isDone) {
       badgeText = 'Selesai';
     } else {
-      badgeText = task.status.isNotEmpty ? task.status : 'Aktif';
+      final displayStatus = StatusHelpers.getDisplayStatus(
+        role,
+        task.status,
+        task.grade,
+      );
+      badgeText = displayStatus.isNotEmpty ? displayStatus : 'Berjalan';
     }
 
     final countdownLabel = StatusHelpers.deadlineCountdownLabel(

@@ -31,7 +31,7 @@ class StatusHelpers {
   }
 
   static String getDisplayStatus(String role, String status, String? grade) {
-    if (role == 'Guru') {
+    if (role.toLowerCase() == 'guru') {
       if (status == 'Belum Dikerjakan') return 'Berjalan';
       if (status == 'Selesai' || status == 'Selesai (Terlambat)') {
         return grade == null ? 'Perlu Dinilai' : 'Selesai Dinilai';
