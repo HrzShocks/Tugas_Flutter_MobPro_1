@@ -238,46 +238,61 @@ class DashboardScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppPalette.indigo.withValues(alpha: 0.16),
-                        AppPalette.violet.withValues(alpha: 0.16),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppPalette.indigo.withValues(alpha: 0.25),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isSiswa
-                            ? Icons.school_rounded
-                            : Icons.workspace_premium_rounded,
-                        size: 15,
-                        color: AppPalette.isDark
-                            ? const Color(0xFFA5B4FC)
-                            : AppPalette.indigo,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        gradient: AppPalette.primaryGradient,
+                        boxShadow: AppPalette.glowShadow(AppPalette.oceanBright),
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Mode $activeRole',
+                      padding: const EdgeInsets.all(5),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'TugasKu',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppPalette.indigo.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: AppPalette.indigo.withValues(alpha: 0.22),
+                        ),
+                      ),
+                      child: Text(
+                        activeRole,
                         style: GoogleFonts.inter(
-                          fontSize: 12,
+                          fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: AppPalette.isDark
                               ? const Color(0xFFA5B4FC)
                               : AppPalette.indigo,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
                 NotificationBellButton(role: activeRole),
               ],
