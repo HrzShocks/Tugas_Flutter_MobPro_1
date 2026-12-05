@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../utils/app_colors.dart';
+import '../utils/app_palette.dart';
 
 class CustomTextField extends StatelessWidget {
   final String label;
@@ -35,7 +36,7 @@ class CustomTextField extends StatelessWidget {
         Text(
           label,
           style: GoogleFonts.inter(
-            fontSize: 14,
+            fontSize: 13.5,
             fontWeight: FontWeight.w600,
             color: AppColors.textPrimary,
           ),
@@ -54,7 +55,7 @@ class CustomTextField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: GoogleFonts.inter(
-              fontSize: 15,
+              fontSize: 14.5,
               color: AppColors.textLight,
             ),
             prefixIcon: icon != null
@@ -62,29 +63,29 @@ class CustomTextField extends StatelessWidget {
                 : null,
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: AppColors.surface,
+            fillColor: AppPalette.cardSurfaceAlt,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 16,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: AppColors.border),
+              borderRadius: BorderRadius.circular(18),
+              borderSide: BorderSide(color: AppPalette.subtleBorder),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: AppColors.border),
+              borderRadius: BorderRadius.circular(18),
+              borderSide: BorderSide(color: AppPalette.subtleBorder),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+              borderRadius: BorderRadius.circular(18),
+              borderSide: BorderSide(color: AppColors.primary, width: 1.6),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide(color: AppColors.statusBelum, width: 1.5),
             ),
             focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
               borderSide: BorderSide(color: AppColors.statusBelum, width: 1.5),
             ),
             errorStyle: GoogleFonts.inter(
@@ -97,4 +98,3 @@ class CustomTextField extends StatelessWidget {
     );
   }
 }
-

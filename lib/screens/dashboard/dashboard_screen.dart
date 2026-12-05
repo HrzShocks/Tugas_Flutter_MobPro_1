@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,6 +13,7 @@ import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
 import '../../widgets/app_empty_state.dart';
+import '../../widgets/glass_surface.dart';
 import '../../widgets/notification_bell_button.dart';
 import '../../widgets/responsive_container.dart';
 import '../../widgets/shimmer_skeleton.dart';
@@ -219,33 +221,26 @@ class DashboardScreen extends StatelessWidget {
         return 0;
       });
 
+    final isDark = AppPalette.isDark;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 120),
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 120),
       child: ResponsiveContainer(
         maxWidth: 760,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Bar
+            // Top Bar (Liquid Glass Pill + Bell)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
+                GlassSurface(
+                  useBlur: true,
+                  borderRadius: 24,
+                  tintColor: AppPalette.oceanBright,
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppPalette.indigo.withValues(alpha: 0.16),
-                        AppPalette.violet.withValues(alpha: 0.16),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppPalette.indigo.withValues(alpha: 0.25),
-                    ),
-                  ),
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -254,19 +249,19 @@ class DashboardScreen extends StatelessWidget {
                             ? Icons.school_rounded
                             : Icons.workspace_premium_rounded,
                         size: 15,
-                        color: AppPalette.isDark
-                            ? const Color(0xFFA5B4FC)
-                            : AppPalette.indigo,
+                        color: isDark
+                            ? const Color(0xFF7DD3FC)
+                            : AppPalette.oceanDeep,
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 7),
                       Text(
                         'Mode $activeRole',
                         style: GoogleFonts.inter(
-                          fontSize: 12,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: AppPalette.isDark
-                              ? const Color(0xFFA5B4FC)
-                              : AppPalette.indigo,
+                          color: isDark
+                              ? const Color(0xFF7DD3FC)
+                              : AppPalette.oceanDeep,
                         ),
                       ),
                     ],
@@ -278,38 +273,62 @@ class DashboardScreen extends StatelessWidget {
 
             const SizedBox(height: 18),
 
-            // Hero Welcome Banner dengan Ornamen Cahaya & Progress Halus
-            ClipRRect(
-              borderRadius: BorderRadius.circular(26),
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  gradient: AppPalette.primaryGradient,
-                  boxShadow: AppPalette.glowShadow(AppPalette.indigo),
+            // Hero Liquid Glass Banner
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                gradient: AppPalette.primaryGradient,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.34),
+                  width: 1.2,
                 ),
+                boxShadow: AppPalette.glowShadow(AppPalette.oceanBright),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(27),
                 child: Stack(
                   children: [
+                    // Specular top glass sheen
                     Positioned(
-                      right: -30,
-                      top: -30,
-                      child: Container(
-                        width: 140,
-                        height: 140,
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: 44,
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.10),
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.white.withValues(alpha: 0.24),
+                              Colors.transparent,
+                            ],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
                         ),
                       ),
                     ),
                     Positioned(
-                      right: 40,
-                      bottom: -45,
+                      right: -32,
+                      top: -32,
                       child: Container(
-                        width: 110,
-                        height: 110,
+                        width: 150,
+                        height: 150,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppPalette.cyan.withValues(alpha: 0.22),
+                          color: Colors.white.withValues(alpha: 0.12),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 44,
+                      bottom: -48,
+                      child: Container(
+                        width: 115,
+                        height: 115,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFF67E8F9).withValues(alpha: 0.22),
                         ),
                       ),
                     ),
@@ -321,10 +340,10 @@ class DashboardScreen extends StatelessWidget {
                           Text(
                             _timeGreeting(),
                             style: GoogleFonts.inter(
-                              fontSize: 12,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              letterSpacing: 0.4,
-                              color: Colors.white.withValues(alpha: 0.85),
+                              letterSpacing: 0.3,
+                              color: Colors.white.withValues(alpha: 0.88),
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -333,20 +352,21 @@ class DashboardScreen extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.outfit(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 25,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
                               color: Colors.white,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 5),
                           Text(
                             isSiswa
                                 ? 'Pantau tenggat waktu dan selesaikan tugasmu tepat waktu.'
                                 : 'Kelola mata pelajaran, tugas, dan nilai siswa dengan mudah.',
                             style: GoogleFonts.inter(
                               fontSize: 13,
-                              height: 1.4,
-                              color: Colors.white.withValues(alpha: 0.9),
+                              height: 1.45,
+                              color: Colors.white.withValues(alpha: 0.90),
                             ),
                           ),
                           const SizedBox(height: 20),
@@ -357,58 +377,70 @@ class DashboardScreen extends StatelessWidget {
                             builder: (context, animatedRatio, _) {
                               final animatedPercent =
                                   (animatedRatio * 100).round();
-                              return Column(
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        isSiswa
-                                            ? 'Progres Penyelesaian'
-                                            : 'Tugas Selesai',
-                                        style: GoogleFonts.inter(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.white
-                                              .withValues(alpha: 0.92),
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.18),
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                        child: Text(
-                                          '$animatedPercent% ($selesaiCount/$totalTugas)',
-                                          style: GoogleFonts.outfit(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 10),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: LinearProgressIndicator(
-                                      value: animatedRatio,
-                                      minHeight: 8,
-                                      backgroundColor:
-                                          Colors.white.withValues(alpha: 0.22),
-                                      valueColor:
-                                          const AlwaysStoppedAnimation<Color>(
-                                        Color(0xFF67E8F9),
+                              return ClipRRect(
+                                borderRadius: BorderRadius.circular(18),
+                                child: BackdropFilter(
+                                  filter:
+                                      ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.24),
                                       ),
                                     ),
+                                    child: Column(
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              isSiswa
+                                                  ? 'Progres Penyelesaian'
+                                                  : 'Tugas Selesai',
+                                              style: GoogleFonts.inter(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.94),
+                                              ),
+                                            ),
+                                            Text(
+                                              '$animatedPercent% ($selesaiCount/$totalTugas)',
+                                              style: GoogleFonts.outfit(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w700,
+                                                fontFeatures: const [
+                                                  FontFeature.tabularFigures()
+                                                ],
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(99),
+                                          child: LinearProgressIndicator(
+                                            value: animatedRatio,
+                                            minHeight: 8,
+                                            backgroundColor: Colors.white
+                                                .withValues(alpha: 0.22),
+                                            valueColor:
+                                                const AlwaysStoppedAnimation<
+                                                    Color>(Color(0xFFBAE6FD)),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ],
+                                ),
                               );
                             },
                           ),
@@ -420,16 +452,16 @@ class DashboardScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
-            // Quick Actions
+            // Quick Actions (Glass Surface)
             if (isSiswa)
               _buildQuickActionCard(
                 context: context,
                 icon: Icons.vpn_key_rounded,
                 title: 'Gabung Kelas Baru',
                 subtitle: 'Masukkan kode mata pelajaran dari guru',
-                gradient: AppPalette.cyanGradient,
+                accent: AppPalette.cyan,
                 onTap: () => _openTabOrPush(
                   context,
                   2,
@@ -443,7 +475,7 @@ class DashboardScreen extends StatelessWidget {
                     child: _buildCompactActionBtn(
                       icon: Icons.add_business_rounded,
                       label: 'Buat Kelas',
-                      gradient: AppPalette.cyanGradient,
+                      accent: AppPalette.oceanBright,
                       onTap: () {
                         Navigator.push(
                           context,
@@ -459,7 +491,7 @@ class DashboardScreen extends StatelessWidget {
                     child: _buildCompactActionBtn(
                       icon: Icons.post_add_rounded,
                       label: 'Buat Tugas',
-                      gradient: AppPalette.emeraldGradient,
+                      accent: AppPalette.emerald,
                       onTap: () {
                         Navigator.push(
                           context,
@@ -473,9 +505,9 @@ class DashboardScreen extends StatelessWidget {
                 ],
               ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
-            // 3 Kartu Statistik dengan Counter Halus
+            // Bento Glass Stat Grid (3 Kartu Statistik)
             Row(
               children: [
                 Expanded(
@@ -483,8 +515,7 @@ class DashboardScreen extends StatelessWidget {
                     icon: Icons.assignment_rounded,
                     count: totalTugas,
                     label: 'Total Tugas',
-                    accentColor: AppPalette.indigo,
-                    gradient: AppPalette.buttonGradient,
+                    accentColor: AppPalette.oceanBright,
                     onTap: () => _openTabOrPush(
                       context,
                       1,
@@ -499,7 +530,6 @@ class DashboardScreen extends StatelessWidget {
                     count: belumSelesaiCount,
                     label: isSiswa ? 'Belum' : 'Berjalan',
                     accentColor: AppPalette.amber,
-                    gradient: AppPalette.amberGradient,
                     onTap: () => _openTabOrPush(
                       context,
                       1,
@@ -514,7 +544,6 @@ class DashboardScreen extends StatelessWidget {
                     count: selesaiCount,
                     label: 'Selesai',
                     accentColor: AppPalette.emerald,
-                    gradient: AppPalette.emeraldGradient,
                     onTap: () => _openTabOrPush(
                       context,
                       3,
@@ -535,7 +564,8 @@ class DashboardScreen extends StatelessWidget {
                   'Tugas Prioritas',
                   style: GoogleFonts.outfit(
                     fontSize: 20,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -546,28 +576,21 @@ class DashboardScreen extends StatelessWidget {
                     1,
                     TaskListScreen(role: activeRole),
                   ),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 36),
-                    alignment: Alignment.center,
+                  child: GlassSurface(
+                    borderRadius: 16,
+                    tintColor: AppPalette.oceanBright,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppPalette.indigo.withValues(alpha: 0.14),
-                          AppPalette.violet.withValues(alpha: 0.14),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
+                      horizontal: 14,
+                      vertical: 8,
                     ),
                     child: Text(
                       'Lihat Semua',
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppPalette.isDark
-                            ? const Color(0xFFA5B4FC)
-                            : AppPalette.indigo,
+                        color: isDark
+                            ? const Color(0xFF7DD3FC)
+                            : AppPalette.oceanDeep,
                       ),
                     ),
                   ),
@@ -575,7 +598,7 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
             if (isLoading)
               const ShimmerListPlaceholder(
@@ -584,7 +607,7 @@ class DashboardScreen extends StatelessWidget {
                 padding: EdgeInsets.zero,
               )
             else if (hasError)
-              AppEmptyState(
+              const AppEmptyState(
                 icon: Icons.cloud_off_rounded,
                 title: 'Gagal Memuat Tugas',
                 subtitle:
@@ -643,29 +666,26 @@ class DashboardScreen extends StatelessWidget {
     required IconData icon,
     required String title,
     required String subtitle,
-    required Gradient gradient,
+    required Color accent,
     required VoidCallback onTap,
   }) {
     return TactileTap(
       semanticLabel: title,
       onTap: onTap,
-      child: Container(
+      child: GlassSurface(
+        tintColor: accent,
+        borderRadius: 22,
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppPalette.cardSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppPalette.subtleBorder),
-          boxShadow: AppPalette.cardShadow,
-        ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                gradient: gradient,
+                color: accent.withValues(alpha: AppPalette.isDark ? 0.24 : 0.14),
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: accent.withValues(alpha: 0.24)),
               ),
-              child: Icon(icon, color: Colors.white, size: 22),
+              child: Icon(icon, color: accent, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -676,22 +696,25 @@ class DashboardScreen extends StatelessWidget {
                     title,
                     style: GoogleFonts.outfit(
                       fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
                   ),
                   Text(
                     subtitle,
                     style: GoogleFonts.inter(
-                      fontSize: 12,
+                      fontSize: 12.5,
                       color: AppColors.textSecondary,
                     ),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded,
-                size: 16, color: AppColors.textSecondary),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppColors.textLight,
+            ),
           ],
         ),
       ),
@@ -701,31 +724,26 @@ class DashboardScreen extends StatelessWidget {
   Widget _buildCompactActionBtn({
     required IconData icon,
     required String label,
-    required Gradient gradient,
+    required Color accent,
     required VoidCallback onTap,
   }) {
     return TactileTap(
       semanticLabel: label,
       onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 54),
+      child: GlassSurface(
+        tintColor: accent,
+        borderRadius: 20,
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
-        decoration: BoxDecoration(
-          color: AppPalette.cardSurface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppPalette.subtleBorder),
-          boxShadow: AppPalette.cardShadow,
-        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(7),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                gradient: gradient,
-                borderRadius: BorderRadius.circular(10),
+                color: accent.withValues(alpha: AppPalette.isDark ? 0.24 : 0.14),
+                borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(icon, color: Colors.white, size: 17),
+              child: Icon(icon, color: accent, size: 18),
             ),
             const SizedBox(width: 10),
             Flexible(
@@ -735,7 +753,7 @@ class DashboardScreen extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.outfit(
                   fontSize: 15,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
               ),
@@ -751,30 +769,30 @@ class DashboardScreen extends StatelessWidget {
     required int count,
     required String label,
     required Color accentColor,
-    required Gradient gradient,
     required VoidCallback onTap,
   }) {
     return TactileTap(
       semanticLabel: '$label $count',
       onTap: onTap,
-      child: Container(
+      child: GlassSurface(
+        tintColor: accentColor,
+        borderRadius: 22,
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppPalette.cardSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: accentColor.withValues(alpha: 0.25)),
-          boxShadow: AppPalette.cardShadow,
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                gradient: gradient,
-                borderRadius: BorderRadius.circular(11),
+                color: accentColor.withValues(
+                  alpha: AppPalette.isDark ? 0.24 : 0.14,
+                ),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: accentColor.withValues(alpha: 0.22),
+                ),
               ),
-              child: Icon(icon, color: Colors.white, size: 19),
+              child: Icon(icon, color: accentColor, size: 19),
             ),
             const SizedBox(height: 12),
             TweenAnimationBuilder<int>(
@@ -786,7 +804,8 @@ class DashboardScreen extends StatelessWidget {
                   '$value',
                   style: GoogleFonts.outfit(
                     fontSize: 26,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                     color: AppColors.textPrimary,
                   ),
                 );

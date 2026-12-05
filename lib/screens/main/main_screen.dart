@@ -41,6 +41,8 @@ class _MainScreenState extends State<MainScreen> {
       ProfileScreen(role: widget.role),
     ];
 
+    final isDark = AppPalette.isDark;
+
     return Scaffold(
       extendBody: true,
       body: IndexedStack(
@@ -53,57 +55,67 @@ class _MainScreenState extends State<MainScreen> {
           child: ResponsiveContainer(
             maxWidth: 520,
             alignment: Alignment.bottomCenter,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(30),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppPalette.cardSurface.withValues(alpha: 0.90),
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(
-                      color: AppPalette.isDark
-                          ? Colors.white.withValues(alpha: 0.14)
-                          : AppPalette.indigo.withValues(alpha: 0.16),
-                      width: 1.2,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(32),
+                gradient: LinearGradient(
+                  colors: [
+                    AppPalette.glassRimHighlight,
+                    AppPalette.subtleBorder,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: AppPalette.cardShadow,
+              ),
+              padding: const EdgeInsets.all(1.2),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(31),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF0A1B2E).withValues(alpha: 0.78)
+                          : Colors.white.withValues(alpha: 0.78),
+                      borderRadius: BorderRadius.circular(31),
                     ),
-                    boxShadow: AppPalette.cardShadow,
-                  ),
-                  child: Row(
-                    children: [
-                      _buildNavItem(
-                        index: 0,
-                        label: 'Beranda',
-                        activeIcon: Icons.home_rounded,
-                        inactiveIcon: Icons.home_outlined,
-                      ),
-                      _buildNavItem(
-                        index: 1,
-                        label: 'Tugas',
-                        activeIcon: Icons.assignment_rounded,
-                        inactiveIcon: Icons.assignment_outlined,
-                      ),
-                      _buildNavItem(
-                        index: 2,
-                        label: 'Pelajaran',
-                        activeIcon: Icons.menu_book_rounded,
-                        inactiveIcon: Icons.menu_book_outlined,
-                      ),
-                      _buildNavItem(
-                        index: 3,
-                        label: 'Riwayat',
-                        activeIcon: Icons.history_rounded,
-                        inactiveIcon: Icons.history_toggle_off_rounded,
-                      ),
-                      _buildNavItem(
-                        index: 4,
-                        label: 'Profil',
-                        activeIcon: Icons.person_rounded,
-                        inactiveIcon: Icons.person_outline_rounded,
-                      ),
-                    ],
+                    child: Row(
+                      children: [
+                        _buildNavItem(
+                          index: 0,
+                          label: 'Beranda',
+                          activeIcon: Icons.home_rounded,
+                          inactiveIcon: Icons.home_outlined,
+                        ),
+                        _buildNavItem(
+                          index: 1,
+                          label: 'Tugas',
+                          activeIcon: Icons.assignment_rounded,
+                          inactiveIcon: Icons.assignment_outlined,
+                        ),
+                        _buildNavItem(
+                          index: 2,
+                          label: 'Pelajaran',
+                          activeIcon: Icons.menu_book_rounded,
+                          inactiveIcon: Icons.menu_book_outlined,
+                        ),
+                        _buildNavItem(
+                          index: 3,
+                          label: 'Riwayat',
+                          activeIcon: Icons.history_rounded,
+                          inactiveIcon: Icons.history_toggle_off_rounded,
+                        ),
+                        _buildNavItem(
+                          index: 4,
+                          label: 'Profil',
+                          activeIcon: Icons.person_rounded,
+                          inactiveIcon: Icons.person_outline_rounded,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -121,6 +133,10 @@ class _MainScreenState extends State<MainScreen> {
     required IconData inactiveIcon,
   }) {
     final isSelected = _selectedIndex == index;
+    final isDark = AppPalette.isDark;
+    final activeTint = isDark
+        ? const Color(0xFF38BDF8)
+        : AppPalette.oceanBright;
 
     return Expanded(
       child: Semantics(
@@ -138,10 +154,16 @@ class _MainScreenState extends State<MainScreen> {
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
               decoration: BoxDecoration(
-                gradient: isSelected ? AppPalette.buttonGradient : null,
-                borderRadius: BorderRadius.circular(22),
-                boxShadow:
-                    isSelected ? AppPalette.glowShadow(AppPalette.indigo) : null,
+                color: isSelected
+                    ? activeTint.withValues(alpha: isDark ? 0.22 : 0.14)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(24),
+                border: isSelected
+                    ? Border.all(
+                        color: activeTint.withValues(alpha: 0.28),
+                        width: 1,
+                      )
+                    : null,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -154,8 +176,7 @@ class _MainScreenState extends State<MainScreen> {
                     child: Icon(
                       isSelected ? activeIcon : inactiveIcon,
                       size: 22,
-                      color:
-                          isSelected ? Colors.white : AppColors.textSecondary,
+                      color: isSelected ? activeTint : AppColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -169,7 +190,7 @@ class _MainScreenState extends State<MainScreen> {
                         fontWeight:
                             isSelected ? FontWeight.w700 : FontWeight.w500,
                         color:
-                            isSelected ? Colors.white : AppColors.textSecondary,
+                            isSelected ? activeTint : AppColors.textSecondary,
                       ),
                     ),
                   ),

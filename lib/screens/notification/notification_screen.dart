@@ -31,19 +31,6 @@ class NotificationScreen extends StatelessWidget {
     }
   }
 
-  Gradient _gradientForType(String type) {
-    switch (type) {
-      case 'tugas_baru':
-        return AppPalette.cyanGradient;
-      case 'tugas_dikumpulkan':
-        return AppPalette.amberGradient;
-      case 'tugas_dinilai':
-        return AppPalette.emeraldGradient;
-      default:
-        return AppPalette.buttonGradient;
-    }
-  }
-
   Color _accentForType(String type) {
     switch (type) {
       case 'tugas_baru':
@@ -308,25 +295,24 @@ class NotificationScreen extends StatelessWidget {
                                     Container(
                                       padding: const EdgeInsets.all(11),
                                       decoration: BoxDecoration(
-                                        gradient: isUnread
-                                            ? _gradientForType(notif.type)
-                                            : null,
                                         color: isUnread
-                                            ? null
+                                            ? accent.withValues(
+                                                alpha: AppPalette.isDark
+                                                    ? 0.24
+                                                    : 0.14,
+                                              )
                                             : AppPalette.cardSurfaceAlt,
                                         shape: BoxShape.circle,
-                                        border: isUnread
-                                            ? null
-                                            : Border.all(
-                                                color: AppPalette.subtleBorder),
-                                        boxShadow: isUnread
-                                            ? AppPalette.glowShadow(accent)
-                                            : null,
+                                        border: Border.all(
+                                          color: isUnread
+                                              ? accent.withValues(alpha: 0.28)
+                                              : AppPalette.subtleBorder,
+                                        ),
                                       ),
                                       child: Icon(
                                         _iconForType(notif.type),
                                         color: isUnread
-                                            ? Colors.white
+                                            ? accent
                                             : AppColors.textSecondary,
                                         size: 20,
                                       ),

@@ -191,25 +191,35 @@ class HistoryScreen extends StatelessWidget {
                                                         horizontal: 10,
                                                         vertical: 4),
                                                 decoration: BoxDecoration(
-                                                  color: AppPalette.indigo
-                                                      .withValues(alpha: 0.12),
+                                                  color: AppPalette.oceanBright
+                                                      .withValues(
+                                                    alpha: AppPalette.isDark
+                                                        ? 0.20
+                                                        : 0.10,
+                                                  ),
                                                   borderRadius:
-                                                      BorderRadius.circular(8),
+                                                      BorderRadius.circular(10),
+                                                  border: Border.all(
+                                                    color: AppPalette
+                                                        .oceanBright
+                                                        .withValues(
+                                                            alpha: 0.16),
+                                                  ),
                                                 ),
                                                 child: Text(
                                                   kelas.isNotEmpty
-                                                      ? '$namaMapel • $kelas'
+                                                      ? '$namaMapel · $kelas'
                                                       : namaMapel,
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: GoogleFonts.inter(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w600,
                                                     color: AppPalette.isDark
                                                         ? const Color(
-                                                            0xFFA5B4FC)
-                                                        : AppPalette.indigo,
+                                                            0xFF7DD3FC)
+                                                        : AppPalette.oceanDeep,
                                                   ),
                                                 ),
                                               ),
@@ -221,11 +231,17 @@ class HistoryScreen extends StatelessWidget {
                                                       horizontal: 10,
                                                       vertical: 4),
                                               decoration: BoxDecoration(
-                                                gradient: isGraded
-                                                    ? AppPalette.emeraldGradient
-                                                    : AppPalette.amberGradient,
+                                                color: accent.withValues(
+                                                  alpha: AppPalette.isDark
+                                                      ? 0.22
+                                                      : 0.12,
+                                                ),
                                                 borderRadius:
                                                     BorderRadius.circular(20),
+                                                border: Border.all(
+                                                  color: accent.withValues(
+                                                      alpha: 0.28),
+                                                ),
                                               ),
                                               child: Row(
                                                 mainAxisSize: MainAxisSize.min,
@@ -236,18 +252,18 @@ class HistoryScreen extends StatelessWidget {
                                                         : Icons
                                                             .hourglass_top_rounded,
                                                     size: 12,
-                                                    color: Colors.white,
+                                                    color: accent,
                                                   ),
                                                   const SizedBox(width: 4),
                                                   Text(
                                                     isGraded
-                                                        ? 'Nilai: $nilai'
+                                                        ? 'Nilai $nilai'
                                                         : 'Menunggu Nilai',
                                                     style: GoogleFonts.inter(
                                                       fontSize: 11,
                                                       fontWeight:
-                                                          FontWeight.bold,
-                                                      color: Colors.white,
+                                                          FontWeight.w700,
+                                                      color: accent,
                                                     ),
                                                   ),
                                                 ],

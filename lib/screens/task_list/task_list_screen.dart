@@ -10,6 +10,7 @@ import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
 import '../../widgets/app_empty_state.dart';
+import '../../widgets/glass_surface.dart';
 import '../../widgets/notification_bell_button.dart';
 import '../../widgets/responsive_container.dart';
 import '../../widgets/shimmer_skeleton.dart';
@@ -87,6 +88,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
             t.status == 'Selesai' || t.status == 'Selesai (Terlambat)')
         .length;
     final activeCount = allTasks.length - finishedCount;
+    final isDark = AppPalette.isDark;
 
     return SizedBox(
       height: 44,
@@ -103,14 +105,11 @@ class _TaskListScreenState extends State<TaskListScreen> {
               ? allTasks.length
               : (filter == 'Selesai' ? finishedCount : activeCount);
 
-          Gradient activeGradient = AppPalette.buttonGradient;
-          Color glowColor = AppPalette.indigo;
+          Color accentTint = AppPalette.oceanBright;
           if (filter == 'Selesai') {
-            activeGradient = AppPalette.emeraldGradient;
-            glowColor = AppPalette.emerald;
+            accentTint = AppPalette.emerald;
           } else if (filter == 'Belum' || filter == 'Berjalan') {
-            activeGradient = AppPalette.amberGradient;
-            glowColor = AppPalette.amber;
+            accentTint = AppPalette.amber;
           }
 
           return TactileTap(
@@ -122,23 +121,26 @@ class _TaskListScreenState extends State<TaskListScreen> {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               decoration: BoxDecoration(
-                gradient: isSelected ? activeGradient : null,
-                color: isSelected ? null : AppPalette.cardSurface,
-                borderRadius: BorderRadius.circular(20),
+                color: isSelected
+                    ? accentTint.withValues(alpha: isDark ? 0.24 : 0.14)
+                    : AppPalette.cardSurface,
+                borderRadius: BorderRadius.circular(22),
                 border: Border.all(
                   color: isSelected
-                      ? Colors.transparent
+                      ? accentTint.withValues(alpha: 0.45)
                       : AppPalette.subtleBorder,
+                  width: isSelected ? 1.3 : 1.0,
                 ),
-                boxShadow:
-                    isSelected ? AppPalette.glowShadow(glowColor) : null,
+                boxShadow: isSelected
+                    ? AppPalette.glowShadow(accentTint)
+                    : null,
               ),
               child: Text(
                 '$filter ($count)',
                 style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? Colors.white : AppColors.textSecondary,
+                  color: isSelected ? accentTint : AppColors.textSecondary,
                 ),
               ),
             ),
@@ -161,7 +163,11 @@ class _TaskListScreenState extends State<TaskListScreen> {
                 decoration: BoxDecoration(
                   gradient: AppPalette.buttonGradient,
                   borderRadius: BorderRadius.circular(28),
-                  boxShadow: AppPalette.glowShadow(AppPalette.indigo),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.34),
+                    width: 1.1,
+                  ),
+                  boxShadow: AppPalette.glowShadow(AppPalette.oceanBright),
                 ),
                 child: FloatingActionButton.extended(
                   heroTag: 'fab_buat_tugas',
@@ -180,7 +186,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
                   label: Text(
                     'BUAT TUGAS',
                     style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
                       color: Colors.white,
                     ),
                   ),
@@ -196,7 +203,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
               children: [
                 // Header
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -208,7 +215,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
                               'Daftar Tugas',
                               style: GoogleFonts.outfit(
                                 fontSize: 28,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.5,
                                 color: AppColors.textPrimary,
                               ),
                             ),
@@ -218,7 +226,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
                                   ? 'Temukan dan kumpulkan semua tugasmu'
                                   : 'Pantau dan nilai seluruh tugas siswa',
                               style: GoogleFonts.inter(
-                                fontSize: 14,
+                                fontSize: 13.5,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -231,17 +239,16 @@ class _TaskListScreenState extends State<TaskListScreen> {
                   ),
                 ),
 
-                // Search Bar
+                // Frosted Glass Search Bar
                 Padding(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: AppPalette.cardSurface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppPalette.subtleBorder),
-                      boxShadow: AppPalette.cardShadow,
+                  child: GlassSurface(
+                    useBlur: true,
+                    borderRadius: 20,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 2,
                     ),
                     child: TextField(
                       controller: _searchController,
@@ -256,8 +263,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
                         hintStyle:
                             GoogleFonts.inter(color: AppColors.textSecondary),
                         border: InputBorder.none,
-                        icon: const Icon(Icons.search_rounded,
-                            color: AppPalette.indigo),
+                        icon: Icon(Icons.search_rounded,
+                            color: AppColors.primary),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
                                 tooltip: 'Hapus pencarian',

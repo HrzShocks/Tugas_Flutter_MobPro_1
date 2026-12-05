@@ -10,7 +10,7 @@ import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
 import '../../widgets/app_empty_state.dart';
 import '../../widgets/custom_text_field.dart';
-import '../../widgets/neo_card.dart';
+import '../../widgets/glass_surface.dart';
 import '../../widgets/notification_bell_button.dart';
 import '../../widgets/responsive_container.dart';
 import '../../widgets/shimmer_skeleton.dart';
@@ -34,12 +34,12 @@ class _SubjectScreenState extends State<SubjectScreen> {
   List<MapelModel> _currentSubjects = [];
 
   final List<Color> _cardAccentColors = const [
-    Color(0xFF3B82F6),
-    Color(0xFF10B981),
-    Color(0xFF8B5CF6),
-    Color(0xFFF59E0B),
-    Color(0xFFEC4899),
+    Color(0xFF0284C7),
+    Color(0xFF059669),
+    Color(0xFF0EA5E9),
+    Color(0xFFD97706),
     Color(0xFF06B6D4),
+    Color(0xFF0369A1),
   ];
 
   @override
@@ -59,7 +59,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
         backgroundColor: backgroundColor,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
     );
@@ -215,6 +215,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
   Widget build(BuildContext context) {
     final isSiswa = widget.role.toLowerCase() == 'siswa';
     final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final isDark = AppPalette.isDark;
 
     final Stream<List<MapelModel>> subjectStream = isSiswa
         ? MapelService().getMapelSiswa(currentUid)
@@ -229,8 +230,12 @@ class _SubjectScreenState extends State<SubjectScreen> {
                 ? AppPalette.cyanGradient
                 : AppPalette.buttonGradient,
             borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.34),
+              width: 1.1,
+            ),
             boxShadow: AppPalette.glowShadow(
-              isSiswa ? AppPalette.cyan : AppPalette.indigo,
+              isSiswa ? AppPalette.cyan : AppPalette.oceanBright,
             ),
           ),
           child: FloatingActionButton.extended(
@@ -252,7 +257,8 @@ class _SubjectScreenState extends State<SubjectScreen> {
             label: Text(
               isSiswa ? 'GABUNG KELAS' : 'TAMBAH MAPEL',
               style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
                 color: Colors.white,
               ),
             ),
@@ -268,7 +274,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
               children: [
                 // Header
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -280,7 +286,8 @@ class _SubjectScreenState extends State<SubjectScreen> {
                               'Mata Pelajaran',
                               style: GoogleFonts.outfit(
                                 fontSize: 28,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.5,
                                 color: AppColors.textPrimary,
                               ),
                             ),
@@ -290,7 +297,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                   ? 'Daftar kelas yang kamu ikuti'
                                   : 'Kelola seluruh kelas & kode akses',
                               style: GoogleFonts.inter(
-                                fontSize: 14,
+                                fontSize: 13.5,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -303,17 +310,16 @@ class _SubjectScreenState extends State<SubjectScreen> {
                   ),
                 ),
 
-                // Search Bar selaras dengan tema Ocean Aurora
+                // Frosted Glass Search Bar
                 Padding(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: AppPalette.cardSurface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppPalette.subtleBorder),
-                      boxShadow: AppPalette.cardShadow,
+                  child: GlassSurface(
+                    useBlur: true,
+                    borderRadius: 20,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 2,
                     ),
                     child: TextField(
                       controller: _searchController,
@@ -328,8 +334,8 @@ class _SubjectScreenState extends State<SubjectScreen> {
                         hintStyle:
                             GoogleFonts.inter(color: AppColors.textSecondary),
                         border: InputBorder.none,
-                        icon: const Icon(Icons.search_rounded,
-                            color: AppPalette.indigo),
+                        icon: Icon(Icons.search_rounded,
+                            color: AppColors.primary),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
                                 tooltip: 'Hapus pencarian',
@@ -355,8 +361,8 @@ class _SubjectScreenState extends State<SubjectScreen> {
                       }
 
                       if (snapshot.hasError) {
-                        return SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+                        return const SingleChildScrollView(
+                          padding: EdgeInsets.fromLTRB(24, 24, 24, 120),
                           child: AppEmptyState(
                             icon: Icons.cloud_off_rounded,
                             title: 'Gagal Memuat Pelajaran',
@@ -406,8 +412,9 @@ class _SubjectScreenState extends State<SubjectScreen> {
                             iconGradient: isSiswa
                                 ? AppPalette.cyanGradient
                                 : AppPalette.buttonGradient,
-                            glowColor:
-                                isSiswa ? AppPalette.cyan : AppPalette.indigo,
+                            glowColor: isSiswa
+                                ? AppPalette.cyan
+                                : AppPalette.oceanBright,
                             onAction: () {
                               if (isSearching) {
                                 _searchController.clear();
@@ -458,8 +465,9 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                     ),
                                   );
                                 },
-                                child: NeoCard(
-                                  accentColor: accentColor,
+                                child: GlassSurface(
+                                  tintColor: accentColor,
+                                  borderRadius: 24,
                                   padding: const EdgeInsets.all(18),
                                   child: Column(
                                     crossAxisAlignment:
@@ -471,23 +479,19 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                             width: 52,
                                             height: 52,
                                             decoration: BoxDecoration(
-                                              gradient: LinearGradient(
-                                                colors: [
-                                                  accentColor,
-                                                  accentColor.withValues(
-                                                      alpha: 0.78),
-                                                ],
-                                                begin: Alignment.topLeft,
-                                                end: Alignment.bottomRight,
+                                              color: accentColor.withValues(
+                                                alpha: isDark ? 0.24 : 0.14,
                                               ),
                                               borderRadius:
-                                                  BorderRadius.circular(14),
-                                              boxShadow: AppPalette.glowShadow(
-                                                  accentColor),
+                                                  BorderRadius.circular(16),
+                                              border: Border.all(
+                                                color: accentColor.withValues(
+                                                    alpha: 0.26),
+                                              ),
                                             ),
-                                            child: const Icon(
+                                            child: Icon(
                                               Icons.class_rounded,
-                                              color: Colors.white,
+                                              color: accentColor,
                                               size: 26,
                                             ),
                                           ),
@@ -504,7 +508,8 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                                       TextOverflow.ellipsis,
                                                   style: GoogleFonts.outfit(
                                                     fontSize: 18,
-                                                    fontWeight: FontWeight.bold,
+                                                    fontWeight: FontWeight.w700,
+                                                    letterSpacing: -0.2,
                                                     color:
                                                         AppColors.textPrimary,
                                                   ),
@@ -513,7 +518,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                                 Text(
                                                   isSiswa
                                                       ? 'Guru: ${subject.namaGuru}'
-                                                      : '${subject.siswaIds.length} Siswa • $taskCount Tugas',
+                                                      : '${subject.siswaIds.length} Siswa · $taskCount Tugas',
                                                   maxLines: 1,
                                                   overflow:
                                                       TextOverflow.ellipsis,
@@ -528,7 +533,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                           ),
                                           Icon(
                                             Icons.chevron_right_rounded,
-                                            color: AppColors.textSecondary,
+                                            color: AppColors.textLight,
                                           ),
                                         ],
                                       ),
@@ -544,8 +549,8 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                               runSpacing: 6,
                                               children: [
                                                 _buildMiniChip(
-                                                  icon:
-                                                      Icons.meeting_room_rounded,
+                                                  icon: Icons
+                                                      .meeting_room_rounded,
                                                   label: subject.kelas,
                                                   color: accentColor,
                                                 ),
@@ -576,13 +581,20 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                               child: Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                        horizontal: 10,
+                                                        horizontal: 11,
                                                         vertical: 7),
                                                 decoration: BoxDecoration(
                                                   color: AppColors.primary
-                                                      .withValues(alpha: 0.12),
+                                                      .withValues(
+                                                    alpha: isDark ? 0.22 : 0.12,
+                                                  ),
                                                   borderRadius:
-                                                      BorderRadius.circular(10),
+                                                      BorderRadius.circular(12),
+                                                  border: Border.all(
+                                                    color: AppColors.primary
+                                                        .withValues(
+                                                            alpha: 0.24),
+                                                  ),
                                                 ),
                                                 child: Row(
                                                   mainAxisSize:
@@ -593,16 +605,21 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                                       style: GoogleFonts.outfit(
                                                         fontSize: 12,
                                                         fontWeight:
-                                                            FontWeight.bold,
-                                                        color:
-                                                            AppColors.primary,
+                                                            FontWeight.w700,
+                                                        color: isDark
+                                                            ? const Color(
+                                                                0xFF7DD3FC)
+                                                            : AppColors.primary,
                                                       ),
                                                     ),
-                                                    const SizedBox(width: 4),
+                                                    const SizedBox(width: 5),
                                                     Icon(
                                                       Icons.copy_rounded,
                                                       size: 13,
-                                                      color: AppColors.primary,
+                                                      color: isDark
+                                                          ? const Color(
+                                                              0xFF7DD3FC)
+                                                          : AppColors.primary,
                                                     ),
                                                   ],
                                                 ),
@@ -638,7 +655,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: color.withValues(alpha: AppPalette.isDark ? 0.18 : 0.10),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
