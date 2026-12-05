@@ -31,10 +31,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
 
   String? _selectedSubjectCode;
   List<MapelModel> _teacherSubjects = [];
-  String _selectedPriority = 'Tinggi';
+  String _selectedPriority = 'Sedang';
   bool _isLoading = false;
-
-  final List<String> _priorityList = ['Tinggi', 'Sedang', 'Rendah'];
 
   @override
   void initState() {
@@ -415,14 +413,6 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               ),
               const SizedBox(height: 20),
 
-              _buildDropdown(
-                'Prioritas',
-                _selectedPriority,
-                _priorityList,
-                (val) => setState(() => _selectedPriority = val!),
-              ),
-              const SizedBox(height: 20),
-
               // Date picker field
               GestureDetector(
                 onTap: () => _selectDate(context),
@@ -460,53 +450,6 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   ),
 ),
       ),
-    );
-  }
-
-  Widget _buildDropdown(
-    String label,
-    String value,
-    List<String> items,
-    void Function(String?) onChanged,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              isExpanded: true,
-              value: value,
-              icon: Icon(Icons.keyboard_arrow_down_rounded,
-                  color: AppColors.textSecondary),
-              items: items.map((item) {
-                return DropdownMenuItem<String>(
-                  value: item,
-                  child: Text(item,
-                      style: GoogleFonts.inter(
-                          fontSize: 15, color: AppColors.textPrimary)),
-                );
-              }).toList(),
-              onChanged: onChanged,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
