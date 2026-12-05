@@ -51,6 +51,41 @@ void main() {
       expect(StatusHelpers.isLate('31 Desember 2099'), isFalse);
       expect(StatusHelpers.isLate('format-salah'), isFalse);
     });
+
+    test('daysRemaining dan deadlineCountdownLabel menghitung countdown tepat',
+        () {
+      final ref = DateTime(2026, 12, 5, 10, 0);
+      expect(
+        StatusHelpers.daysRemaining('05 Desember 2026', now: ref),
+        0,
+      );
+      expect(
+        StatusHelpers.deadlineCountdownLabel('05 Desember 2026', now: ref),
+        'Hari Ini!',
+      );
+      expect(
+        StatusHelpers.deadlineCountdownLabel('06 Desember 2026', now: ref),
+        'Besok',
+      );
+      expect(
+        StatusHelpers.deadlineCountdownLabel('09 Desember 2026', now: ref),
+        '4 hari lagi',
+      );
+      expect(
+        StatusHelpers.deadlineCountdownLabel('03 Desember 2026', now: ref),
+        'Terlambat 2 hari',
+      );
+      expect(
+        StatusHelpers.deadlineCountdownLabel(
+          '05 Desember 2026',
+          isDone: true,
+          now: ref,
+        ),
+        isNull,
+      );
+      expect(StatusHelpers.isDueSoon('07 Desember 2026', now: ref), isTrue);
+      expect(StatusHelpers.isDueSoon('15 Desember 2026', now: ref), isFalse);
+    });
   });
 
   group('SessionHelper', () {

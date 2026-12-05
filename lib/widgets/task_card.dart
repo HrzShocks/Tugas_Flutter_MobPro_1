@@ -4,6 +4,7 @@ import '../models/task_model.dart';
 import '../screens/task_detail/task_detail_screen.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_palette.dart';
+import '../utils/status_helpers.dart';
 import 'neo_card.dart';
 import 'tactile_tap.dart';
 
@@ -60,6 +61,15 @@ class TaskCard extends StatelessWidget {
     } else {
       badgeText = task.priority;
     }
+
+    final countdownLabel = StatusHelpers.deadlineCountdownLabel(
+      task.deadline,
+      isDone: isDone,
+    );
+    final countdownColor = StatusHelpers.deadlineCountdownColor(
+      task.deadline,
+      isDone: isDone,
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -184,6 +194,27 @@ class TaskCard extends StatelessWidget {
                               ),
                             ),
                           ),
+                          if (countdownLabel != null) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: countdownColor.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                countdownLabel,
+                                style: GoogleFonts.inter(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: countdownColor,
+                                ),
+                              ),
+                            ),
+                          ],
                           const SizedBox(width: 8),
                           Icon(
                             Icons.arrow_forward_ios_rounded,
