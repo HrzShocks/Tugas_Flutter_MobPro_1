@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../helpers/url_helper.dart';
 import '../../../models/pengumpulan_model.dart';
 import '../../../services/notification_service.dart';
 import '../../../services/submission_service.dart';
@@ -336,6 +337,20 @@ class TaskSubmissionsSheet extends StatelessWidget {
                                         decoration: TextDecoration.underline,
                                       ),
                                     ),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.open_in_new_rounded,
+                                      size: 18,
+                                      color: AppColors.primary,
+                                    ),
+                                    tooltip: 'Buka Tautan',
+                                    onPressed: sub.tautanTugas.isEmpty
+                                        ? null
+                                        : () => UrlHelper.openExternalLink(
+                                              context,
+                                              tautan,
+                                            ),
                                   ),
                                   IconButton(
                                     icon: Icon(

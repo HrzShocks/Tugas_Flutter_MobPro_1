@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tugasku_flutter/helpers/session_helper.dart';
+import 'package:tugasku_flutter/helpers/url_helper.dart';
 import 'package:tugasku_flutter/utils/app_colors.dart';
 import 'package:tugasku_flutter/utils/status_helpers.dart';
 
@@ -123,6 +124,23 @@ void main() {
       expect(await SessionHelper.isDarkMode(), isTrue);
       await SessionHelper.setDarkMode(false);
       expect(await SessionHelper.isDarkMode(), isFalse);
+    });
+  });
+
+  group('UrlHelper', () {
+    test('parseSafeWebUri hanya mengizinkan http dan https valid', () {
+      expect(
+        UrlHelper.parseSafeWebUri('https://github.com/HrzShocks')?.host,
+        'github.com',
+      );
+      expect(
+        UrlHelper.parseSafeWebUri('http://example.com/tugas')?.scheme,
+        'http',
+      );
+      expect(UrlHelper.parseSafeWebUri('javascript:alert(1)'), isNull);
+      expect(UrlHelper.parseSafeWebUri('file:///etc/passwd'), isNull);
+      expect(UrlHelper.parseSafeWebUri('bukan-url'), isNull);
+      expect(UrlHelper.parseSafeWebUri(''), isNull);
     });
   });
 }

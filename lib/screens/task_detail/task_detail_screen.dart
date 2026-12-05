@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../helpers/url_helper.dart';
 import '../../models/pengumpulan_model.dart';
 import '../../models/task_model.dart';
 import '../../services/submission_service.dart';
@@ -532,14 +533,39 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            SelectableText(
-                              effectiveLink,
-                              style: GoogleFonts.inter(
-                                fontSize: 14,
-                                color: AppColors.primary,
-                                decoration: TextDecoration.underline,
-                              ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: SelectableText(
+                                    effectiveLink,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 14,
+                                      color: AppColors.primary,
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                TextButton.icon(
+                                  onPressed: () => UrlHelper.openExternalLink(
+                                    context,
+                                    effectiveLink,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.open_in_new_rounded,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Buka'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.primary,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                             if (effectiveSubmittedDate != null &&
                                 effectiveSubmittedDate.isNotEmpty) ...[
