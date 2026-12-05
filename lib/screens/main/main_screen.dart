@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -42,6 +41,9 @@ class _MainScreenState extends State<MainScreen> {
     ];
 
     final isDark = AppPalette.isDark;
+    final lipColor = isDark
+        ? const Color(0xFF041412)
+        : const Color(0xFF99E6DA);
 
     return Scaffold(
       extendBody: true,
@@ -57,66 +59,55 @@ class _MainScreenState extends State<MainScreen> {
             alignment: Alignment.bottomCenter,
             child: Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(32),
-                gradient: LinearGradient(
-                  colors: [
-                    AppPalette.glassRimHighlight,
-                    AppPalette.subtleBorder,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: lipColor,
+                borderRadius: BorderRadius.circular(28),
                 boxShadow: AppPalette.cardShadow,
               ),
-              padding: const EdgeInsets.all(1.2),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(31),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF0A1B2E).withValues(alpha: 0.78)
-                          : Colors.white.withValues(alpha: 0.78),
-                      borderRadius: BorderRadius.circular(31),
-                    ),
-                    child: Row(
-                      children: [
-                        _buildNavItem(
-                          index: 0,
-                          label: 'Beranda',
-                          activeIcon: Icons.home_rounded,
-                          inactiveIcon: Icons.home_outlined,
-                        ),
-                        _buildNavItem(
-                          index: 1,
-                          label: 'Tugas',
-                          activeIcon: Icons.assignment_rounded,
-                          inactiveIcon: Icons.assignment_outlined,
-                        ),
-                        _buildNavItem(
-                          index: 2,
-                          label: 'Pelajaran',
-                          activeIcon: Icons.menu_book_rounded,
-                          inactiveIcon: Icons.menu_book_outlined,
-                        ),
-                        _buildNavItem(
-                          index: 3,
-                          label: 'Riwayat',
-                          activeIcon: Icons.history_rounded,
-                          inactiveIcon: Icons.history_toggle_off_rounded,
-                        ),
-                        _buildNavItem(
-                          index: 4,
-                          label: 'Profil',
-                          activeIcon: Icons.person_rounded,
-                          inactiveIcon: Icons.person_outline_rounded,
-                        ),
-                      ],
-                    ),
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppPalette.cardSurface,
+                  borderRadius: BorderRadius.circular(27),
+                  border: Border.all(
+                    color: AppPalette.subtleBorder,
+                    width: 1.6,
                   ),
+                ),
+                child: Row(
+                  children: [
+                    _buildNavItem(
+                      index: 0,
+                      label: 'Beranda',
+                      activeIcon: Icons.home_rounded,
+                      inactiveIcon: Icons.home_outlined,
+                    ),
+                    _buildNavItem(
+                      index: 1,
+                      label: 'Tugas',
+                      activeIcon: Icons.assignment_rounded,
+                      inactiveIcon: Icons.assignment_outlined,
+                    ),
+                    _buildNavItem(
+                      index: 2,
+                      label: 'Pelajaran',
+                      activeIcon: Icons.menu_book_rounded,
+                      inactiveIcon: Icons.menu_book_outlined,
+                    ),
+                    _buildNavItem(
+                      index: 3,
+                      label: 'Riwayat',
+                      activeIcon: Icons.history_rounded,
+                      inactiveIcon: Icons.history_toggle_off_rounded,
+                    ),
+                    _buildNavItem(
+                      index: 4,
+                      label: 'Profil',
+                      activeIcon: Icons.person_rounded,
+                      inactiveIcon: Icons.person_outline_rounded,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -133,10 +124,7 @@ class _MainScreenState extends State<MainScreen> {
     required IconData inactiveIcon,
   }) {
     final isSelected = _selectedIndex == index;
-    final isDark = AppPalette.isDark;
-    final activeTint = isDark
-        ? const Color(0xFF38BDF8)
-        : AppPalette.oceanBright;
+    final activeColor = AppPalette.oceanBright;
 
     return Expanded(
       child: Semantics(
@@ -149,34 +137,28 @@ class _MainScreenState extends State<MainScreen> {
             onTap: () => _selectTab(index),
             behavior: HitTestBehavior.opaque,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
+              duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
               decoration: BoxDecoration(
-                color: isSelected
-                    ? activeTint.withValues(alpha: isDark ? 0.22 : 0.14)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(24),
-                border: isSelected
-                    ? Border.all(
-                        color: activeTint.withValues(alpha: 0.28),
-                        width: 1,
-                      )
-                    : null,
+                color: isSelected ? activeColor : Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   AnimatedScale(
-                    scale: isSelected ? 1.08 : 1.0,
+                    scale: isSelected ? 1.1 : 1.0,
                     duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
+                    curve: Curves.easeOutBack,
                     child: Icon(
                       isSelected ? activeIcon : inactiveIcon,
                       size: 22,
-                      color: isSelected ? activeTint : AppColors.textSecondary,
+                      color: isSelected
+                          ? Colors.white
+                          : AppColors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -188,9 +170,10 @@ class _MainScreenState extends State<MainScreen> {
                       style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color:
-                            isSelected ? activeTint : AppColors.textSecondary,
+                            isSelected ? FontWeight.w800 : FontWeight.w600,
+                        color: isSelected
+                            ? Colors.white
+                            : AppColors.textSecondary,
                       ),
                     ),
                   ),
