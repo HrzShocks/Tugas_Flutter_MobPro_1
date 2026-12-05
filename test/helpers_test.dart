@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tugasku_flutter/helpers/session_helper.dart';
 import 'package:tugasku_flutter/helpers/url_helper.dart';
+import 'package:tugasku_flutter/models/pengumpulan_model.dart';
+import 'package:tugasku_flutter/screens/subject_detail/widgets/subject_grade_recap_tab.dart';
 import 'package:tugasku_flutter/utils/app_colors.dart';
 import 'package:tugasku_flutter/utils/status_helpers.dart';
 
@@ -141,6 +143,44 @@ void main() {
       expect(UrlHelper.parseSafeWebUri('file:///etc/passwd'), isNull);
       expect(UrlHelper.parseSafeWebUri('bukan-url'), isNull);
       expect(UrlHelper.parseSafeWebUri(''), isNull);
+    });
+  });
+
+  group('GradeRecapCalculator', () {
+    test('averageScore dan formatAverage menghitung rata-rata nilai numerik',
+        () {
+      expect(
+        GradeRecapCalculator.averageScore(['90', '80', '85', null, 'A']),
+        closeTo(85.0, 0.001),
+      );
+      expect(GradeRecapCalculator.averageScore([null, '']), isNull);
+      expect(GradeRecapCalculator.formatAverage(85.0), '85');
+      expect(GradeRecapCalculator.formatAverage(85.5), '85.5');
+      expect(GradeRecapCalculator.formatAverage(null), '-');
+    });
+
+    test('buildCsvReport menghasilkan format CSV rapi', () {
+      final csv = GradeRecapCalculator.buildCsvReport(
+        namaMapel: 'Mobile Programming 2',
+        kelas: '19.5A',
+        submissions: [
+          PengumpulanModel(
+            tugasId: 't1',
+            mapelId: 'mp2',
+            namaMapel: 'Mobile Programming 2',
+            kelas: '19.5A',
+            judulTugas: 'CRUD Flutter',
+            guruId: 'g1',
+            siswaId: 's1',
+            namaSiswa: 'Haris Handoko',
+            tautanTugas: 'https://github.com/HrzShocks',
+            waktuKumpul: '05 Des 2026',
+            nilai: '95',
+          ),
+        ],
+      );
+      expect(csv, contains('Rekap Nilai - Mobile Programming 2 (19.5A)'));
+      expect(csv, contains('Haris Handoko,CRUD Flutter,Dinilai,95,05 Des 2026'));
     });
   });
 }

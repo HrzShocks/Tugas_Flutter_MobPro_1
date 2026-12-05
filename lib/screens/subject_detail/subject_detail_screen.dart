@@ -12,6 +12,7 @@ import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/task_card.dart';
 import '../subject_form/subject_form_screen.dart';
+import 'widgets/subject_grade_recap_tab.dart';
 
 class SubjectDetailScreen extends StatefulWidget {
   final MapelModel subject;
@@ -37,7 +38,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: _isSiswa ? 2 : 3,
+      length: _isSiswa ? 3 : 4,
       vsync: this,
     );
   }
@@ -491,6 +492,8 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                       // Tabs
                       TabBar(
                         controller: _tabController,
+                        isScrollable: true,
+                        tabAlignment: TabAlignment.start,
                         labelColor: AppColors.primary,
                         unselectedLabelColor: AppColors.textSecondary,
                         indicatorColor: AppColors.primary,
@@ -501,6 +504,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                         tabs: [
                           const Tab(text: 'Tugas Aktif'),
                           const Tab(text: 'Tugas Selesai'),
+                          const Tab(text: 'Rekap Nilai'),
                           if (!_isSiswa) const Tab(text: 'Siswa'),
                         ],
                       ),
@@ -512,6 +516,14 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                           children: [
                             _buildTaskList(activeTasks),
                             _buildTaskList(finishedTasks),
+                            SubjectGradeRecapTab(
+                              namaMapel: liveSubject.namaMapel,
+                              kelas: liveSubject.kelas,
+                              isSiswa: _isSiswa,
+                              subjectTasks: subjectTasks,
+                              submissions: subList,
+                              totalStudents: siswaIds.length,
+                            ),
                             if (!_isSiswa) _buildJoinedStudentsTab(siswaIds),
                           ],
                         ),

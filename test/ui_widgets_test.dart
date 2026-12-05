@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tugasku_flutter/models/pengumpulan_model.dart';
+import 'package:tugasku_flutter/models/task_model.dart';
+import 'package:tugasku_flutter/screens/subject_detail/widgets/subject_grade_recap_tab.dart';
 import 'package:tugasku_flutter/widgets/app_empty_state.dart';
 import 'package:tugasku_flutter/widgets/primary_button.dart';
 import 'package:tugasku_flutter/widgets/responsive_container.dart';
@@ -113,5 +116,59 @@ void main() {
 
     final size = tester.getSize(find.byKey(const Key('content')));
     expect(size.width, 640);
+  });
+
+  testWidgets('SubjectGradeRecapTab merender grafik nilai dan rata-rata kelas',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SubjectGradeRecapTab(
+            namaMapel: 'Mobile Programming 2',
+            kelas: '19.5A',
+            isSiswa: false,
+            totalStudents: 2,
+            subjectTasks: [
+              TaskModel(
+                id: 't1',
+                subjectCode: 'mp2',
+                teacherId: 'g1',
+                title: 'CRUD Flutter',
+                subject: 'Mobile Programming 2',
+                className: '19.5A',
+                teacher: 'Pak Dosen',
+                description: 'Buat aplikasi CRUD',
+                givenDate: '01 Desember 2026',
+                deadline: '10 Desember 2026',
+                status: 'Belum Dikerjakan',
+                priority: 'Tinggi',
+              ),
+            ],
+            submissions: [
+              PengumpulanModel(
+                tugasId: 't1',
+                mapelId: 'mp2',
+                namaMapel: 'Mobile Programming 2',
+                kelas: '19.5A',
+                judulTugas: 'CRUD Flutter',
+                guruId: 'g1',
+                siswaId: 's1',
+                namaSiswa: 'Haris',
+                tautanTugas: 'https://github.com/HrzShocks',
+                waktuKumpul: '05 Des 2026',
+                nilai: '92',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ringkasan Nilai Kelas'), findsOneWidget);
+    expect(find.text('Grafik Rata-rata Nilai Kelas'), findsOneWidget);
+    expect(find.text('Salin CSV'), findsOneWidget);
+    expect(find.text('92'), findsAtLeastNWidgets(1));
   });
 }
