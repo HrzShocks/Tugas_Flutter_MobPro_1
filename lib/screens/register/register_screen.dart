@@ -217,11 +217,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 28),
 
-                    // Register Form Card (Liquid Glass)
+                    // Register Form Card
                     NeoCard(
-                      useBlur: true,
                       padding: const EdgeInsets.all(24),
-                      borderRadius: 28,
+                      borderRadius: 24,
                       child: Form(
                         key: _formKey,
                         child: Column(

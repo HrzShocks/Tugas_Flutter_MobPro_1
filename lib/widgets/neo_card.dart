@@ -1,34 +1,57 @@
 import 'package:flutter/material.dart';
-import 'glass_surface.dart';
+import '../utils/app_palette.dart';
 
-/// Kartu standar aplikasi TugasKu berbasis material Apple Liquid Glass.
 class NeoCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
   final double borderRadius;
   final Color? accentColor;
-  final bool useBlur;
 
   const NeoCard({
     super.key,
     required this.child,
     this.padding,
     this.margin,
-    this.borderRadius = 24,
+    this.borderRadius = 22,
     this.accentColor,
-    this.useBlur = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GlassSurface(
-      padding: padding,
+    final borderTint = accentColor ?? AppPalette.indigo;
+
+    return Container(
       margin: margin,
-      borderRadius: borderRadius,
-      tintColor: accentColor,
-      useBlur: useBlur,
-      child: child,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(borderRadius),
+        gradient: LinearGradient(
+          colors: [
+            borderTint.withValues(alpha: AppPalette.isDark ? 0.28 : 0.20),
+            AppPalette.subtleBorder,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: AppPalette.cardShadow,
+      ),
+      padding: const EdgeInsets.all(1.2),
+      child: Container(
+        padding: padding ?? const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppPalette.cardSurface,
+          borderRadius: BorderRadius.circular(borderRadius - 1),
+          gradient: LinearGradient(
+            colors: [
+              AppPalette.cardSurface,
+              AppPalette.cardSurfaceAlt,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: child,
+      ),
     );
   }
 }

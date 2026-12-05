@@ -195,11 +195,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 32),
 
-                    // Login Form Card (Liquid Glass)
+                    // Login Form Card
                     NeoCard(
-                      useBlur: true,
                       padding: const EdgeInsets.all(24),
-                      borderRadius: 28,
+                      borderRadius: 24,
                       child: Form(
                         key: _formKey,
                         child: Column(

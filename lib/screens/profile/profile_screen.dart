@@ -686,8 +686,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           value,
           style: GoogleFonts.outfit(
             fontSize: 28,
-            fontWeight: FontWeight.w700,
-            fontFeatures: const [FontFeature.tabularFigures()],
+            fontWeight: FontWeight.bold,
             color: color,
           ),
         ),
@@ -706,18 +705,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildSectionTitle(String title) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 14),
+      padding: const EdgeInsets.only(left: 4, bottom: 16),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
           title,
           style: GoogleFonts.inter(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.2,
-            color: AppPalette.isDark
-                ? const Color(0xFF7DD3FC)
-                : AppPalette.oceanDeep,
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: AppColors.primary,
           ),
         ),
       ),
@@ -731,42 +727,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: NeoCard(
-        borderRadius: 20,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: SwitchListTile(
-          value: value,
-          onChanged: (val) {
-            HapticFeedback.lightImpact();
-            onChanged(val);
-          },
-          activeThumbColor: AppPalette.oceanBright,
-          title: Text(
-            title,
-            style: GoogleFonts.inter(
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
-            ),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: AppPalette.cardSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppPalette.subtleBorder),
+        boxShadow: AppPalette.cardShadow,
+      ),
+      child: SwitchListTile(
+        value: value,
+        onChanged: (val) {
+          HapticFeedback.lightImpact();
+          onChanged(val);
+        },
+        activeThumbColor: AppPalette.electricBlue,
+        title: Text(
+          title,
+          style: GoogleFonts.inter(
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimary,
           ),
-          subtitle: Text(
-            subtitle,
-            style: GoogleFonts.inter(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: GoogleFonts.inter(
+            fontSize: 13,
+            color: AppColors.textSecondary,
           ),
-          secondary: Container(
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(
-              color: AppPalette.oceanBright.withValues(
-                alpha: AppPalette.isDark ? 0.22 : 0.12,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: AppPalette.oceanBright, size: 20),
+        ),
+        secondary: Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            gradient: AppPalette.buttonGradient,
+            borderRadius: BorderRadius.circular(11),
           ),
+          child: Icon(icon, color: Colors.white, size: 19),
         ),
       ),
     );
@@ -783,9 +779,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: TactileTap(
         semanticLabel: title,
         onTap: onTap,
-        child: NeoCard(
-          borderRadius: 20,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppPalette.cardSurface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppPalette.subtleBorder),
+            boxShadow: AppPalette.cardShadow,
+          ),
           child: ListTile(
             title: Text(
               title,
@@ -806,17 +806,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             leading: Container(
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                color: AppPalette.oceanBright.withValues(
-                  alpha: AppPalette.isDark ? 0.22 : 0.12,
-                ),
-                borderRadius: BorderRadius.circular(12),
+                color: AppPalette.indigo.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(icon, color: AppPalette.oceanBright, size: 20),
+              child: Icon(icon, color: AppPalette.indigo, size: 20),
             ),
             trailing: Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: AppColors.textLight,
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: AppColors.textSecondary,
             ),
           ),
         ),
