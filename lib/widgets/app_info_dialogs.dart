@@ -90,7 +90,7 @@ class AppInfoDialogs {
                             ),
                           ),
                           Text(
-                            '19240009@bsi.ac.id',
+                            'tugasku.kelompok7@example.com',
                             style: GoogleFonts.inter(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -109,7 +109,9 @@ class AppInfoDialogs {
                       ),
                       onPressed: () {
                         Clipboard.setData(
-                          const ClipboardData(text: '19240009@bsi.ac.id'),
+                          const ClipboardData(
+                            text: 'tugasku.kelompok7@example.com',
+                          ),
                         );
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -216,7 +218,7 @@ class AppInfoDialogs {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildMetaRow('Pengembang', 'Haris Handoko (19240009)'),
+                  _buildMetaRow('Pengembang', 'Kelompok 7'),
                   const SizedBox(height: 6),
                   _buildMetaRow('Mata Kuliah', 'Mobile Programming II'),
                   const SizedBox(height: 6),
