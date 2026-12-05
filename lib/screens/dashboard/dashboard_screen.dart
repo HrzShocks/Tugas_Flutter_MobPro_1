@@ -220,8 +220,8 @@ class DashboardScreen extends StatelessWidget {
       });
 
     return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 120),
+      physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 88),
       child: ResponsiveContainer(
         maxWidth: 760,
         child: Column(

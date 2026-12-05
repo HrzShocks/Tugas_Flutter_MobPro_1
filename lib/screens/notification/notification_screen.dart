@@ -216,13 +216,21 @@ class NotificationScreen extends StatelessWidget {
                       }
 
                       if (snapshot.hasError) {
-                        return const SingleChildScrollView(
-                          padding: EdgeInsets.all(24),
+                        final errText =
+                            snapshot.error.toString().toLowerCase();
+                        final isPermissionError =
+                            errText.contains('permission-denied') ||
+                                errText.contains('missing or insufficient');
+                        return SingleChildScrollView(
+                          padding: const EdgeInsets.all(24),
                           child: AppEmptyState(
-                            icon: Icons.cloud_off_rounded,
+                            icon: isPermissionError
+                                ? Icons.lock_outline_rounded
+                                : Icons.cloud_off_rounded,
                             title: 'Gagal Memuat Notifikasi',
-                            subtitle:
-                                'Periksa koneksi internet Anda lalu coba buka ulang halaman ini.',
+                            subtitle: isPermissionError
+                                ? 'Akses koleksi notifikasi ditolak oleh aturan Firestore. Pastikan firestore.rules sudah di-publish di Firebase Console.'
+                                : 'Periksa koneksi internet Anda lalu coba buka ulang halaman ini.',
                             iconGradient: AppPalette.roseGradient,
                             glowColor: AppPalette.rose,
                           ),
