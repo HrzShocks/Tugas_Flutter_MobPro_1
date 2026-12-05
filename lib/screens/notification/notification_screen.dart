@@ -296,23 +296,19 @@ class NotificationScreen extends StatelessWidget {
                                       padding: const EdgeInsets.all(11),
                                       decoration: BoxDecoration(
                                         color: isUnread
-                                            ? accent.withValues(
-                                                alpha: AppPalette.isDark
-                                                    ? 0.24
-                                                    : 0.14,
-                                              )
+                                            ? accent
                                             : AppPalette.cardSurfaceAlt,
                                         shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: isUnread
-                                              ? accent.withValues(alpha: 0.28)
-                                              : AppPalette.subtleBorder,
-                                        ),
+                                        border: isUnread
+                                            ? null
+                                            : Border.all(
+                                                color: AppPalette.subtleBorder,
+                                              ),
                                       ),
                                       child: Icon(
                                         _iconForType(notif.type),
                                         color: isUnread
-                                            ? accent
+                                            ? Colors.white
                                             : AppColors.textSecondary,
                                         size: 20,
                                       ),

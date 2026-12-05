@@ -88,7 +88,6 @@ class _TaskListScreenState extends State<TaskListScreen> {
             t.status == 'Selesai' || t.status == 'Selesai (Terlambat)')
         .length;
     final activeCount = allTasks.length - finishedCount;
-    final isDark = AppPalette.isDark;
 
     return SizedBox(
       height: 44,
@@ -121,15 +120,13 @@ class _TaskListScreenState extends State<TaskListScreen> {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               decoration: BoxDecoration(
-                color: isSelected
-                    ? accentTint.withValues(alpha: isDark ? 0.24 : 0.14)
-                    : AppPalette.cardSurface,
-                borderRadius: BorderRadius.circular(22),
+                color: isSelected ? accentTint : AppPalette.cardSurface,
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: isSelected
-                      ? accentTint.withValues(alpha: 0.45)
+                      ? AppPalette.lipColorFor(accentTint)
                       : AppPalette.subtleBorder,
-                  width: isSelected ? 1.3 : 1.0,
+                  width: 1.6,
                 ),
                 boxShadow: isSelected
                     ? AppPalette.glowShadow(accentTint)
@@ -139,8 +136,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
                 '$filter ($count)',
                 style: GoogleFonts.inter(
                   fontSize: 13,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? accentTint : AppColors.textSecondary,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: isSelected ? Colors.white : AppColors.textSecondary,
                 ),
               ),
             ),

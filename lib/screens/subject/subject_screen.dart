@@ -34,12 +34,12 @@ class _SubjectScreenState extends State<SubjectScreen> {
   List<MapelModel> _currentSubjects = [];
 
   final List<Color> _cardAccentColors = const [
-    Color(0xFF0284C7),
-    Color(0xFF059669),
-    Color(0xFF0EA5E9),
-    Color(0xFFD97706),
-    Color(0xFF06B6D4),
-    Color(0xFF0369A1),
+    Color(0xFF0D9488),
+    Color(0xFFEA580C),
+    Color(0xFF10B981),
+    Color(0xFF14B8A6),
+    Color(0xFFF59E0B),
+    Color(0xFF0F766E),
   ];
 
   @override
@@ -479,19 +479,13 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                             width: 52,
                                             height: 52,
                                             decoration: BoxDecoration(
-                                              color: accentColor.withValues(
-                                                alpha: isDark ? 0.24 : 0.14,
-                                              ),
+                                              color: accentColor,
                                               borderRadius:
                                                   BorderRadius.circular(16),
-                                              border: Border.all(
-                                                color: accentColor.withValues(
-                                                    alpha: 0.26),
-                                              ),
                                             ),
-                                            child: Icon(
+                                            child: const Icon(
                                               Icons.class_rounded,
-                                              color: accentColor,
+                                              color: Colors.white,
                                               size: 26,
                                             ),
                                           ),

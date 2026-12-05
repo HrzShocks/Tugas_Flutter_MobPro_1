@@ -231,17 +231,9 @@ class HistoryScreen extends StatelessWidget {
                                                       horizontal: 10,
                                                       vertical: 4),
                                               decoration: BoxDecoration(
-                                                color: accent.withValues(
-                                                  alpha: AppPalette.isDark
-                                                      ? 0.22
-                                                      : 0.12,
-                                                ),
+                                                color: accent,
                                                 borderRadius:
-                                                    BorderRadius.circular(20),
-                                                border: Border.all(
-                                                  color: accent.withValues(
-                                                      alpha: 0.28),
-                                                ),
+                                                    BorderRadius.circular(12),
                                               ),
                                               child: Row(
                                                 mainAxisSize: MainAxisSize.min,
@@ -252,7 +244,7 @@ class HistoryScreen extends StatelessWidget {
                                                         : Icons
                                                             .hourglass_top_rounded,
                                                     size: 12,
-                                                    color: accent,
+                                                    color: Colors.white,
                                                   ),
                                                   const SizedBox(width: 4),
                                                   Text(
@@ -262,8 +254,8 @@ class HistoryScreen extends StatelessWidget {
                                                     style: GoogleFonts.inter(
                                                       fontSize: 11,
                                                       fontWeight:
-                                                          FontWeight.w700,
-                                                      color: accent,
+                                                          FontWeight.w800,
+                                                      color: Colors.white,
                                                     ),
                                                   ),
                                                 ],
