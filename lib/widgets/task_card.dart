@@ -27,7 +27,7 @@ class TaskCard extends StatelessWidget {
       case 'Sedang':
         return AppPalette.amber;
       default:
-        return AppPalette.cyan;
+        return AppPalette.oceanBright;
     }
   }
 
@@ -61,24 +61,31 @@ class TaskCard extends StatelessWidget {
         },
         child: GlassSurface(
           tintColor: accent,
-          borderRadius: 24,
+          borderRadius: 22,
           padding: const EdgeInsets.all(16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Indikator status kapsul halus khas iOS 26
+              // Ikon status bulat ceria ala Gamified Ed-Tech
               Container(
-                width: 4,
-                height: 62,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
+                  color: accent.withValues(
+                    alpha: AppPalette.isDark ? 0.24 : 0.14,
+                  ),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: accent.withValues(alpha: 0.35),
+                    width: 1.5,
+                  ),
+                ),
+                child: Icon(
+                  isDone
+                      ? Icons.verified_rounded
+                      : Icons.assignment_late_rounded,
                   color: accent,
-                  borderRadius: BorderRadius.circular(99),
-                  boxShadow: [
-                    BoxShadow(
-                      color: accent.withValues(alpha: 0.35),
-                      blurRadius: 8,
-                    ),
-                  ],
+                  size: 23,
                 ),
               ),
               const SizedBox(width: 14),
@@ -95,13 +102,10 @@ class TaskCard extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: AppPalette.oceanBright
-                                  .withValues(alpha: AppPalette.isDark ? 0.20 : 0.10),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: AppPalette.oceanBright
-                                    .withValues(alpha: 0.16),
+                              color: AppPalette.oceanBright.withValues(
+                                alpha: AppPalette.isDark ? 0.22 : 0.12,
                               ),
+                              borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               task.className.isNotEmpty
@@ -111,9 +115,9 @@ class TaskCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                                 color: AppPalette.isDark
-                                    ? const Color(0xFF7DD3FC)
+                                    ? const Color(0xFF5EEAD4)
                                     : AppPalette.oceanDeep,
                               ),
                             ),
@@ -126,31 +130,26 @@ class TaskCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: accent.withValues(
-                              alpha: AppPalette.isDark ? 0.22 : 0.12,
-                            ),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: accent.withValues(alpha: 0.28),
-                            ),
+                            color: accent,
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                isDone
-                                    ? Icons.check_circle_rounded
-                                    : Icons.flag_rounded,
-                                size: 12,
-                                color: accent,
-                              ),
-                              const SizedBox(width: 4),
+                              if (isDone) ...[
+                                const Icon(
+                                  Icons.check_rounded,
+                                  size: 12,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 4),
+                              ],
                               Text(
                                 badgeText,
                                 style: GoogleFonts.inter(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: accent,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
                                 ),
                               ),
                             ],
@@ -158,26 +157,24 @@ class TaskCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       task.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.outfit(
                         fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        height: 1.25,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Row(
                       children: [
                         Icon(
-                          Icons.schedule_rounded,
-                          size: 14,
-                          color: AppColors.textSecondary,
+                          Icons.calendar_today_rounded,
+                          size: 13,
+                          color: accent,
                         ),
                         const SizedBox(width: 5),
                         Expanded(
@@ -187,15 +184,14 @@ class TaskCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.inter(
                               fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
                         Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
+                          Icons.arrow_forward_ios_rounded,
+                          size: 13,
                           color: AppColors.textLight,
                         ),
                       ],

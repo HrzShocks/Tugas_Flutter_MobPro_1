@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,7 +7,7 @@ import '../utils/app_colors.dart';
 import '../utils/app_palette.dart';
 import 'tactile_tap.dart';
 
-/// Tombol lonceng notifikasi bergaya Apple Liquid Glass dengan badge real-time.
+/// Tombol lonceng notifikasi bergaya 3D Tactile Emerald dengan badge oranye ceria.
 class NotificationBellButton extends StatelessWidget {
   final String role;
 
@@ -38,35 +37,40 @@ class NotificationBellButton extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              ClipOval(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                  child: Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: AppPalette.cardSurface,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppPalette.glassRimHighlight,
-                        width: 1.1,
-                      ),
-                      boxShadow: AppPalette.cardShadow,
+              Container(
+                decoration: BoxDecoration(
+                  color: AppPalette.isDark
+                      ? const Color(0xFF041412)
+                      : const Color(0xFF99E6DA),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Container(
+                  width: 46,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppPalette.cardSurface,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(
+                      color: AppPalette.subtleBorder,
+                      width: 1.5,
                     ),
-                    child: Icon(
-                      unreadCount > 0
-                          ? Icons.notifications_active_rounded
-                          : Icons.notifications_none_rounded,
-                      size: 22,
-                      color: AppColors.textPrimary,
-                    ),
+                  ),
+                  child: Icon(
+                    unreadCount > 0
+                        ? Icons.notifications_active_rounded
+                        : Icons.notifications_none_rounded,
+                    size: 22,
+                    color: unreadCount > 0
+                        ? AppPalette.amber
+                        : AppColors.textPrimary,
                   ),
                 ),
               ),
               if (unreadCount > 0)
                 Positioned(
-                  right: -2,
-                  top: -2,
+                  right: -3,
+                  top: -3,
                   child: IgnorePointer(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -78,11 +82,11 @@ class NotificationBellButton extends StatelessWidget {
                         minHeight: 19,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.statusBelum,
+                        color: AppPalette.amber,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: AppPalette.canvasBg,
-                          width: 1.8,
+                          width: 2,
                         ),
                       ),
                       child: Text(

@@ -1,71 +1,75 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
-/// Token desain Apple Liquid Glass / iOS 26 Modern yang diselaraskan
-/// dengan palet Logo #4 (Ocean Sky #0284C7 + Aqua Cyan #06B6D4).
+/// Token desain Playful Gamified Ed-Tech + Emerald E-Learning
+/// (Teal #0D9488, Mint #2DD4BF, CTA Oranye #EA580C, Bg #F0FDFA).
 class AppPalette {
   static bool get isDark => AppColors.background.computeLuminance() < 0.5;
 
   // Kanvas Dasar
   static Color get canvasBg =>
-      isDark ? const Color(0xFF050D17) : const Color(0xFFF2F7FC);
+      isDark ? const Color(0xFF061E1C) : const Color(0xFFF0FDFA);
 
-  // Permukaan Kaca Translusen (Frosted Liquid Glass)
-  static Color get cardSurface => isDark
-      ? const Color(0xFF0F243A).withValues(alpha: 0.72)
-      : Colors.white.withValues(alpha: 0.78);
+  // Permukaan Kartu 3D Tactile (Solid bersih agar kontras tinggi)
+  static Color get cardSurface =>
+      isDark ? const Color(0xFF0B2B28) : Colors.white;
 
-  static Color get cardSurfaceAlt => isDark
-      ? const Color(0xFF15314D).withValues(alpha: 0.56)
-      : const Color(0xFFF0F8FF).withValues(alpha: 0.84);
+  static Color get cardSurfaceAlt =>
+      isDark ? const Color(0xFF113834) : const Color(0xFFF5FFFD);
 
   static Color get glassOverlayTop => isDark
-      ? Colors.white.withValues(alpha: 0.11)
-      : Colors.white.withValues(alpha: 0.72);
+      ? Colors.white.withValues(alpha: 0.05)
+      : Colors.white.withValues(alpha: 0.45);
 
   static Color get glassRimHighlight => isDark
-      ? Colors.white.withValues(alpha: 0.24)
-      : Colors.white.withValues(alpha: 0.92);
+      ? const Color(0xFF2DD4BF).withValues(alpha: 0.28)
+      : const Color(0xFF99F6E4);
 
-  // Palet Aksen Terkalibrasi (Selaras Logo #4)
-  static const Color oceanDeep = Color(0xFF0369A1);
-  static const Color oceanBright = Color(0xFF0284C7);
-  static const Color indigo = Color(0xFF0284C7); // Unified primary sky accent
-  static const Color violet = Color(0xFF0EA5E9); // Soft atmospheric sky
-  static const Color electricBlue = Color(0xFF0EA5E9);
-  static const Color cyan = Color(0xFF06B6D4);
-  static const Color emerald = Color(0xFF059669);
-  static const Color amber = Color(0xFFD97706);
+  // Palet Aksen Emerald E-Learning
+  static const Color oceanDeep = Color(0xFF0F766E);
+  static const Color oceanBright = Color(0xFF0D9488);
+  static const Color indigo = Color(0xFF0D9488); // Primary Emerald Teal
+  static const Color violet = Color(0xFF2DD4BF); // Bright Mint
+  static const Color electricBlue = Color(0xFF14B8A6);
+  static const Color cyan = Color(0xFF2DD4BF); // Mint Highlight
+  static const Color emerald = Color(0xFF10B981);
+  static const Color amber = Color(0xFFEA580C); // Energetic Orange CTA
   static const Color rose = Color(0xFFE11D48);
-  static const Color pink = Color(0xFFEC4899);
+  static const Color pink = Color(0xFFF97316);
 
-  // Gradasi Hero & Tombol (Halus & Elegan ala iOS 26)
+  // Gradasi Hero & Tombol Ceria
   static const LinearGradient primaryGradient = LinearGradient(
-    colors: [Color(0xFF0369A1), Color(0xFF0284C7), Color(0xFF06B6D4)],
+    colors: [Color(0xFF0F766E), Color(0xFF0D9488), Color(0xFF14B8A6)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient buttonGradient = LinearGradient(
-    colors: [Color(0xFF0284C7), Color(0xFF0EA5E9)],
+    colors: [Color(0xFF0D9488), Color(0xFF14B8A6)],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
+  static const LinearGradient ctaOrangeGradient = LinearGradient(
+    colors: [Color(0xFFEA580C), Color(0xFFF97316)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
 
   static const LinearGradient cyanGradient = LinearGradient(
-    colors: [Color(0xFF0284C7), Color(0xFF06B6D4)],
+    colors: [Color(0xFF0D9488), Color(0xFF2DD4BF)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient emeraldGradient = LinearGradient(
-    colors: [Color(0xFF047857), Color(0xFF10B981)],
+    colors: [Color(0xFF059669), Color(0xFF10B981)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient amberGradient = LinearGradient(
-    colors: [Color(0xFFB45309), Color(0xFFF59E0B)],
+    colors: [Color(0xFFEA580C), Color(0xFFF59E0B)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -76,115 +80,80 @@ class AppPalette {
     end: Alignment.bottomRight,
   );
 
-  // Border Hairline & Elevation Shadow Tinted
-  static Color get subtleBorder => isDark
-      ? const Color(0xFF7DD3FC).withValues(alpha: 0.18)
-      : const Color(0xFF0284C7).withValues(alpha: 0.14);
+  // Border & 3D Tactile Bottom Lip
+  static Color get subtleBorder =>
+      isDark ? const Color(0xFF174A44) : const Color(0xFFB5F0E6);
+
+  static Color lipColorFor(Color accent) {
+    final hsl = HSLColor.fromColor(accent);
+    return hsl
+        .withLightness((hsl.lightness - (isDark ? 0.14 : 0.18)).clamp(0.05, 0.9))
+        .toColor();
+  }
 
   static List<BoxShadow> get cardShadow => [
         BoxShadow(
           color: isDark
-              ? const Color(0xFF00070F).withValues(alpha: 0.50)
-              : const Color(0xFF0369A1).withValues(alpha: 0.08),
-          blurRadius: 24,
-          spreadRadius: -4,
-          offset: const Offset(0, 10),
-        ),
-        BoxShadow(
-          color: isDark
-              ? Colors.black.withValues(alpha: 0.25)
-              : const Color(0xFF0284C7).withValues(alpha: 0.04),
-          blurRadius: 6,
-          offset: const Offset(0, 2),
+              ? const Color(0xFF020D0C).withValues(alpha: 0.55)
+              : const Color(0xFF0F766E).withValues(alpha: 0.08),
+          blurRadius: 14,
+          offset: const Offset(0, 6),
         ),
       ];
 
   static List<BoxShadow> glowShadow(Color color) => [
         BoxShadow(
-          color: color.withValues(alpha: isDark ? 0.34 : 0.22),
-          blurRadius: 18,
-          spreadRadius: -2,
-          offset: const Offset(0, 8),
+          color: color.withValues(alpha: isDark ? 0.32 : 0.22),
+          blurRadius: 14,
+          offset: const Offset(0, 5),
         ),
       ];
 
-  /// Kanvas Atmosfer Liquid Glass dengan pendar cahaya halus yang membiaskan
-  /// permukaan kaca translusen di atasnya.
+  /// Latar Belakang Playful Mint Canvas dengan polkadot/lingkaran geometris lembut
   static Widget buildAuroraBackground({required Widget child}) {
     return Stack(
       children: [
         Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isDark
-                  ? const [
-                      Color(0xFF050D17),
-                      Color(0xFF091B2E),
-                      Color(0xFF040B14),
-                    ]
-                  : const [
-                      Color(0xFFEEF6FD),
-                      Color(0xFFF7FBFF),
-                      Color(0xFFE4F2FC),
-                    ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
+          color: canvasBg,
         ),
         Positioned(
-          top: -110,
-          right: -80,
+          top: -85,
+          right: -65,
           child: IgnorePointer(
             child: Container(
-              width: 320,
-              height: 320,
+              width: 240,
+              height: 240,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    electricBlue.withValues(alpha: isDark ? 0.24 : 0.18),
-                    Colors.transparent,
-                  ],
-                ),
+                color: cyan.withValues(alpha: isDark ? 0.10 : 0.16),
               ),
             ),
           ),
         ),
         Positioned(
-          top: 220,
-          left: -120,
+          top: 230,
+          left: -95,
           child: IgnorePointer(
             child: Container(
-              width: 280,
-              height: 280,
+              width: 210,
+              height: 210,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    cyan.withValues(alpha: isDark ? 0.18 : 0.14),
-                    Colors.transparent,
-                  ],
-                ),
+                color: amber.withValues(alpha: isDark ? 0.08 : 0.08),
               ),
             ),
           ),
         ),
         Positioned(
-          bottom: -100,
-          right: -60,
+          bottom: -80,
+          right: -50,
           child: IgnorePointer(
             child: Container(
-              width: 260,
-              height: 260,
+              width: 200,
+              height: 200,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    oceanBright.withValues(alpha: isDark ? 0.16 : 0.10),
-                    Colors.transparent,
-                  ],
-                ),
+                color: oceanBright.withValues(alpha: isDark ? 0.12 : 0.10),
               ),
             ),
           ),
