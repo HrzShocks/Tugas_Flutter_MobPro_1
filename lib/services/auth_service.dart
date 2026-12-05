@@ -153,6 +153,39 @@ class AuthService {
     return UserModel.fromFirestore(doc.data()!, doc.id);
   }
 
+  // 5b. Pantau profil user secara real-time (untuk ProfileScreen)
+  Stream<Map<String, dynamic>> watchUserProfileMap(String uid) {
+    if (uid.isEmpty) return Stream.value(const {});
+    return _firestore
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .map((doc) => doc.data() ?? const <String, dynamic>{});
+  }
+
+  // 5c. Ambil data profil user tertentu berdasarkan UID (mis. daftar anggota kelas)
+  Future<Map<String, dynamic>> getUserProfileMap(String uid) async {
+    if (uid.isEmpty) return const {};
+    final doc = await _firestore.collection('users').doc(uid).get();
+    return doc.data() ?? const <String, dynamic>{};
+  }
+
+  // 5d. Perbarui profil user yang sedang login
+  Future<void> updateUserProfile({
+    required String uid,
+    required String namaLengkap,
+    required String nomorInduk,
+    required String sekolah,
+    required String jurusan,
+  }) async {
+    await _firestore.collection('users').doc(uid).set({
+      'nama_lengkap': namaLengkap.trim(),
+      'nomor_induk': nomorInduk.trim(),
+      'sekolah': sekolah.trim(),
+      'jurusan': jurusan.trim(),
+    }, SetOptions(merge: true));
+  }
+
   // 6. Logout & Bersihkan Sesi Lokal
   Future<void> logout() async {
     await SessionHelper.clearSession();

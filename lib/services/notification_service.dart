@@ -49,20 +49,27 @@ class NotificationService {
         .toList();
     if (targets.isEmpty) return;
 
-    final batch = _firestore.batch();
-    for (final siswaId in targets) {
-      final notif = NotificationModel(
-        recipientId: siswaId,
-        senderId: guruId,
-        title: 'Tugas Baru: $namaMapel',
-        description: '$namaGuru menambahkan tugas "$judulTugas".',
-        type: 'tugas_baru',
-        relatedTaskId: taskId,
-        createdAt: DateTime.now(),
+    const maxBatchSize = 450;
+    for (var i = 0; i < targets.length; i += maxBatchSize) {
+      final chunk = targets.sublist(
+        i,
+        i + maxBatchSize > targets.length ? targets.length : i + maxBatchSize,
       );
-      batch.set(_notifRef.doc(), notif.toMap());
+      final batch = _firestore.batch();
+      for (final siswaId in chunk) {
+        final notif = NotificationModel(
+          recipientId: siswaId,
+          senderId: guruId,
+          title: 'Tugas Baru: $namaMapel',
+          description: '$namaGuru menambahkan tugas "$judulTugas".',
+          type: 'tugas_baru',
+          relatedTaskId: taskId,
+          createdAt: DateTime.now(),
+        );
+        batch.set(_notifRef.doc(), notif.toMap());
+      }
+      await batch.commit();
     }
-    await batch.commit();
   }
 
   /// CREATE: Notifikasi untuk guru saat siswa mengumpulkan tugas.

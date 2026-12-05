@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../models/mapel_model.dart';
 import '../../models/pengumpulan_model.dart';
 import '../../models/task_model.dart';
+import '../../services/auth_service.dart';
 import '../../services/mapel_service.dart';
 import '../../services/submission_service.dart';
 import '../../services/task_service.dart';
@@ -548,14 +548,10 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
           Divider(color: AppColors.divider, height: 32),
       itemBuilder: (context, index) {
         final studentUid = siswaIds[index];
-        return FutureBuilder<DocumentSnapshot>(
-          future: FirebaseFirestore.instance
-              .collection('users')
-              .doc(studentUid)
-              .get(),
+        return FutureBuilder<Map<String, dynamic>>(
+          future: AuthService().getUserProfileMap(studentUid),
           builder: (context, userSnap) {
-            final userData =
-                userSnap.data?.data() as Map<String, dynamic>? ?? {};
+            final userData = userSnap.data ?? const <String, dynamic>{};
             final namaSiswa =
                 (userData['nama_lengkap']?.toString().isNotEmpty ?? false)
                     ? userData['nama_lengkap'].toString()
