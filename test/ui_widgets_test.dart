@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tugasku_flutter/widgets/app_empty_state.dart';
+import 'package:tugasku_flutter/widgets/glass_surface.dart';
 import 'package:tugasku_flutter/widgets/primary_button.dart';
 import 'package:tugasku_flutter/widgets/responsive_container.dart';
 import 'package:tugasku_flutter/widgets/shimmer_skeleton.dart';
@@ -113,5 +114,30 @@ void main() {
 
     final size = tester.getSize(find.byKey(const Key('content')));
     expect(size.width, 640);
+  });
+
+  testWidgets('GlassSurface merender konten dengan mode blur dan non-blur',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              GlassSurface(
+                useBlur: true,
+                child: Text('Kaca Blur'),
+              ),
+              GlassSurface(
+                useBlur: false,
+                child: Text('Kaca Ringan'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Kaca Blur'), findsOneWidget);
+    expect(find.text('Kaca Ringan'), findsOneWidget);
   });
 }
