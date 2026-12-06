@@ -30,9 +30,21 @@ class StatusHelpers {
     }
   }
 
-  static String getDisplayStatus(String role, String status, String? grade) {
+  static String getDisplayStatus(
+    String role,
+    String status,
+    String? grade, {
+    String? deadline,
+    DateTime? now,
+  }) {
     if (role.toLowerCase() == 'guru') {
-      if (status == 'Belum Dikerjakan') return 'Berjalan';
+      if (status == 'Belum Dikerjakan') {
+        if (deadline != null) {
+          final days = daysRemaining(deadline, now: now);
+          if (days != null && days < 0) return 'Lewat Tenggat';
+        }
+        return 'Berjalan';
+      }
       if (status == 'Selesai' || status == 'Selesai (Terlambat)') {
         return grade == null ? 'Perlu Dinilai' : 'Selesai Dinilai';
       }
@@ -71,12 +83,17 @@ class StatusHelpers {
   static String? deadlineCountdownLabel(
     String deadline, {
     bool isDone = false,
+    String? role,
     DateTime? now,
   }) {
     if (isDone) return null;
     final days = daysRemaining(deadline, now: now);
     if (days == null) return null;
-    if (days < 0) return 'Terlambat ${days.abs()} hari';
+    if (days < 0) {
+      return role?.toLowerCase() == 'guru'
+          ? 'Berakhir ${days.abs()} hari lalu'
+          : 'Terlambat ${days.abs()} hari';
+    }
     if (days == 0) return 'Hari Ini!';
     if (days == 1) return 'Besok';
     if (days <= 7) return '$days hari lagi';

@@ -55,6 +55,7 @@ class TaskCard extends StatelessWidget {
         role,
         task.status,
         task.grade,
+        deadline: task.deadline,
       );
       badgeText = displayStatus.isNotEmpty ? displayStatus : 'Berjalan';
     }
@@ -62,6 +63,7 @@ class TaskCard extends StatelessWidget {
     final countdownLabel = StatusHelpers.deadlineCountdownLabel(
       task.deadline,
       isDone: isDone,
+      role: role,
     );
     final countdownColor = StatusHelpers.deadlineCountdownColor(
       task.deadline,
