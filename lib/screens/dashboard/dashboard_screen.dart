@@ -723,41 +723,46 @@ class DashboardScreen extends StatelessWidget {
       semanticLabel: '$label $count',
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: AppPalette.cardSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: accentColor.withValues(alpha: 0.25)),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppPalette.subtleBorder),
           boxShadow: AppPalette.cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                gradient: gradient,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(icon, color: Colors.white, size: 19),
-            ),
-            const SizedBox(height: 12),
-            TweenAnimationBuilder<int>(
-              tween: IntTween(begin: 0, end: count),
-              duration: const Duration(milliseconds: 550),
-              curve: Curves.easeOutCubic,
-              builder: (context, value, _) {
-                return Text(
-                  '$value',
-                  style: GoogleFonts.outfit(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                );
-              },
+                  child: Icon(icon, color: accentColor, size: 18),
+                ),
+                TweenAnimationBuilder<int>(
+                  tween: IntTween(begin: 0, end: count),
+                  duration: const Duration(milliseconds: 550),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) {
+                    return Text(
+                      '$value',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 10),
             Text(
               label,
               maxLines: 1,
