@@ -12,11 +12,11 @@ void main() {
     await tester.pumpWidget(const TugasKuApp());
 
     expect(find.text('TugasKu'), findsOneWidget);
-    expect(find.text('Atur tugas rumahmu dengan mudah'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
+    expect(find.text('Selamat datang di TugasKu'), findsOneWidget);
     expect(find.text('Atur Tugas dengan Mudah'), findsOneWidget);
   });
 }
