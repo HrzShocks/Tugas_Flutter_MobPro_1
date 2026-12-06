@@ -6,6 +6,7 @@ import '../../../helpers/url_helper.dart';
 import '../../../models/pengumpulan_model.dart';
 import '../../../services/notification_service.dart';
 import '../../../services/submission_service.dart';
+import '../../../services/task_service.dart';
 import '../../../utils/app_colors.dart';
 import '../../../widgets/custom_text_field.dart';
 
@@ -181,6 +182,16 @@ class TaskSubmissionsSheet extends StatelessWidget {
                             );
                           } catch (_) {}
 
+                          bool autoCompleted = false;
+                          try {
+                            autoCompleted =
+                                await TaskService().checkAndAutoCompleteTask(
+                              submission.tugasId.isNotEmpty
+                                  ? submission.tugasId
+                                  : taskId,
+                            );
+                          } catch (_) {}
+
                           if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);
                           }
@@ -188,7 +199,9 @@ class TaskSubmissionsSheet extends StatelessWidget {
                           ScaffoldMessenger.of(rootContext).showSnackBar(
                             SnackBar(
                               content: Text(
-                                'Nilai untuk ${submission.namaSiswa} berhasil disimpan',
+                                autoCompleted
+                                    ? 'Nilai disimpan & tugas otomatis ditandai selesai!'
+                                    : 'Nilai untuk ${submission.namaSiswa} berhasil disimpan',
                               ),
                               backgroundColor: AppColors.statusSelesai,
                               behavior: SnackBarBehavior.floating,

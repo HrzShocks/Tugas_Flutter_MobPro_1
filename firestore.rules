@@ -49,6 +49,13 @@ service cloud.firestore {
         && mapelDoc(mapelId).data.guru_id == request.auth.uid;
     }
 
+    function isTugasOpen(tugasId) {
+      return tugasId is string
+        && exists(/databases/$(database)/documents/tugas/$(tugasId))
+        && get(/databases/$(database)/documents/tugas/$(tugasId)).data.status != 'Selesai'
+        && get(/databases/$(database)/documents/tugas/$(tugasId)).data.status != 'Selesai (Terlambat)';
+    }
+
     // Pastikan siswa hanya menambahkan ATAU menghapus UID dirinya sendiri di siswa_ids
     function isSelfEnrollmentChange() {
       let oldIds = ('siswa_ids' in resource.data && resource.data.siswa_ids is list)
@@ -131,24 +138,27 @@ service cloud.firestore {
         && (resource.data.siswa_id == request.auth.uid
             || resource.data.guru_id == request.auth.uid);
 
-      // Siswa tidak boleh menyisipkan nilai/catatan_guru saat membuat pengumpulan
+      // Siswa tidak boleh menyisipkan nilai/catatan_guru saat membuat pengumpulan, dan tugas harus masih terbuka
       allow create: if isSiswa()
         && request.resource.data.siswa_id == request.auth.uid
         && isEnrolledInMapel(request.resource.data.mapel_id)
         && request.resource.data.guru_id == mapelDoc(request.resource.data.mapel_id).data.guru_id
+        && isTugasOpen(request.resource.data.tugas_id)
         && isSubmissionUngraded(request.resource.data)
         && (!('catatan_guru' in request.resource.data) || request.resource.data.catatan_guru == null);
 
-      // Siswa hanya boleh ubah pengumpulan sebelum dinilai; Guru pemilik dapat menilai & memberi catatan
+      // Siswa hanya boleh ubah pengumpulan sebelum dinilai & selama tugas terbuka; Guru pemilik dapat menilai & memberi catatan
       allow update: if (isSiswa()
             && resource.data.siswa_id == request.auth.uid
+            && isTugasOpen(resource.data.tugas_id)
             && isSubmissionUngraded(resource.data)
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['nilai', 'catatan_guru', 'guru_id', 'siswa_id', 'mapel_id', 'tugas_id']))
         || (isGuru() && resource.data.guru_id == request.auth.uid);
 
-      // Siswa dapat membatalkan pengumpulan hanya sebelum dinilai
+      // Siswa dapat membatalkan pengumpulan hanya sebelum dinilai & selama tugas terbuka
       allow delete: if isSiswa()
         && resource.data.siswa_id == request.auth.uid
+        && isTugasOpen(resource.data.tugas_id)
         && isSubmissionUngraded(resource.data);
     }
 

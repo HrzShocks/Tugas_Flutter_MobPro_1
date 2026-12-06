@@ -515,7 +515,55 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 const SizedBox(height: 32),
 
                 if (_isSiswa) ...[
-                  if (!hasSubmitted)
+                  if (!hasSubmitted &&
+                      (_task.status == 'Selesai' ||
+                          _task.status == 'Selesai (Terlambat)'))
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: AppColors.statusBelum.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppColors.statusBelum.withValues(alpha: 0.28),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            color: AppColors.statusBelum,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Tugas Ditutup oleh Guru',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.statusBelum,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Pengumpulan untuk tugas ini sudah ditutup. Hubungi guru jika perlu membuka kembali.',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    color: AppColors.textSecondary,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (!hasSubmitted)
                     PrimaryButton(
                       text: 'UNGGAH TUGAS',
                       onPressed: () => _showSubmitDialog(),
@@ -619,7 +667,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               ),
                             ],
                           ],
-                          if (effectiveGrade == null) ...[
+                          if (effectiveGrade == null &&
+                              _task.status != 'Selesai' &&
+                              _task.status != 'Selesai (Terlambat)') ...[
                             const SizedBox(height: 16),
                             Row(
                               children: [
@@ -693,7 +743,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Text(
-                                    effectiveGrade,
+                                    effectiveGrade ?? '-',
                                     style: GoogleFonts.outfit(
                                       fontSize: 24,
                                       fontWeight: FontWeight.w900,
