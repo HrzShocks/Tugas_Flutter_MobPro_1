@@ -85,6 +85,14 @@ class TaskService {
     });
   }
 
+  /// UPDATE: Guru menandai tugas selesai atau membukanya kembali.
+  Future<void> updateStatusTugas({
+    required String taskId,
+    required String status,
+  }) async {
+    await _tugasRef.doc(taskId).update({'status': status});
+  }
+
   /// DELETE: Guru menghapus tugas berdasarkan ID dokumen.
   Future<void> hapusTugas(String taskId) async {
     await _tugasRef.doc(taskId).delete();

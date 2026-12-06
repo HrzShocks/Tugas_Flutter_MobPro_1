@@ -28,8 +28,49 @@ class TaskDetailScreen extends StatefulWidget {
 
 class _TaskDetailScreenState extends State<TaskDetailScreen> {
   late TaskModel _task;
+  bool _isUpdatingStatus = false;
 
   bool get _isSiswa => widget.role.toLowerCase() == 'siswa';
+
+  Future<void> _toggleTaskStatus() async {
+    final docId = _task.id;
+    if (docId == null || docId.isEmpty || _isUpdatingStatus) return;
+
+    final nextStatus =
+        _task.status == 'Selesai' ? 'Belum Dikerjakan' : 'Selesai';
+    setState(() => _isUpdatingStatus = true);
+    try {
+      await TaskService().updateStatusTugas(
+        taskId: docId,
+        status: nextStatus,
+      );
+      if (!mounted) return;
+      setState(() {
+        _task.status = nextStatus;
+        _isUpdatingStatus = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            nextStatus == 'Selesai'
+                ? 'Tugas ditandai selesai'
+                : 'Tugas dibuka kembali',
+          ),
+          backgroundColor: AppColors.statusSelesai,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isUpdatingStatus = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal memperbarui status tugas: $e'),
+          backgroundColor: AppColors.statusBelum,
+        ),
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -752,6 +793,51 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         ],
                       );
                     },
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: OutlinedButton.icon(
+                      onPressed: _isUpdatingStatus ? null : _toggleTaskStatus,
+                      icon: _isUpdatingStatus
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              _task.status == 'Selesai'
+                                  ? Icons.refresh_rounded
+                                  : Icons.check_circle_outline_rounded,
+                              color: _task.status == 'Selesai'
+                                  ? AppColors.textSecondary
+                                  : AppColors.statusSelesai,
+                            ),
+                      label: Text(
+                        _task.status == 'Selesai'
+                            ? 'BUKA KEMBALI TUGAS'
+                            : 'TANDAI TUGAS SELESAI',
+                        style: GoogleFonts.outfit(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: _task.status == 'Selesai'
+                              ? AppColors.textSecondary
+                              : AppColors.statusSelesai,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(
+                          color: _task.status == 'Selesai'
+                              ? AppColors.border
+                              : AppColors.statusSelesai,
+                          width: 1.8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ],
