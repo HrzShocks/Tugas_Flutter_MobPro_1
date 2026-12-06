@@ -667,9 +667,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               ),
                             ],
                           ],
-                          if (effectiveGrade == null &&
-                              _task.status != 'Selesai' &&
-                              _task.status != 'Selesai (Terlambat)') ...[
+                          if (effectiveGrade == null) ...[
                             const SizedBox(height: 16),
                             Row(
                               children: [
@@ -743,7 +741,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Text(
-                                    effectiveGrade ?? '-',
+                                    effectiveGrade,
                                     style: GoogleFonts.outfit(
                                       fontSize: 24,
                                       fontWeight: FontWeight.w900,

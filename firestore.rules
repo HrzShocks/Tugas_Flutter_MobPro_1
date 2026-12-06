@@ -147,10 +147,9 @@ service cloud.firestore {
         && isSubmissionUngraded(request.resource.data)
         && (!('catatan_guru' in request.resource.data) || request.resource.data.catatan_guru == null);
 
-      // Siswa hanya boleh ubah pengumpulan sebelum dinilai & selama tugas terbuka; Guru pemilik dapat menilai & memberi catatan
+      // Siswa hanya boleh ubah pengumpulan sebelum dinilai; Guru pemilik dapat menilai & memberi catatan
       allow update: if (isSiswa()
             && resource.data.siswa_id == request.auth.uid
-            && isTugasOpen(resource.data.tugas_id)
             && isSubmissionUngraded(resource.data)
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['nilai', 'catatan_guru', 'guru_id', 'siswa_id', 'mapel_id', 'tugas_id']))
         || (isGuru() && resource.data.guru_id == request.auth.uid);
