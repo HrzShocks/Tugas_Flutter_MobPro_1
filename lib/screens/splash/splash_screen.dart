@@ -196,41 +196,9 @@ class _SplashScreenState extends State<SplashScreen>
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: AppPalette.primaryGradient,
-        ),
+        color: AppPalette.royalBlue,
         child: Stack(
           children: [
-            // Ornamen pendar cahaya statis (compositor-friendly, 0 blur cost)
-            Positioned(
-              top: -90,
-              right: -70,
-              child: IgnorePointer(
-                child: Container(
-                  width: 280,
-                  height: 280,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.10),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -110,
-              left: -80,
-              child: IgnorePointer(
-                child: Container(
-                  width: 300,
-                  height: 300,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFF67E8F9).withValues(alpha: 0.14),
-                  ),
-                ),
-              ),
-            ),
-
             // Konten Utama di Tengah
             SafeArea(
               child: Center(

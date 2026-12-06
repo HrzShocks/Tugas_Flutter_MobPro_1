@@ -1,10 +1,8 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
-import '../../widgets/responsive_container.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../history/history_screen.dart';
 import '../profile/profile_screen.dart';
@@ -41,141 +39,82 @@ class _MainScreenState extends State<MainScreen> {
       ProfileScreen(role: widget.role),
     ];
 
+    final isDark = AppPalette.isDark;
+    final indicatorColor =
+        isDark ? const Color(0xFF1E3A8A) : const Color(0xFFDBEAFE);
+    final selectedIconColor =
+        isDark ? const Color(0xFF93C5FD) : AppPalette.royalBlue;
+
     return Scaffold(
-      extendBody: true,
+      extendBody: false,
       body: IndexedStack(
         index: _selectedIndex,
         children: pages,
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-          child: ResponsiveContainer(
-            maxWidth: 520,
-            alignment: Alignment.bottomCenter,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(30),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppPalette.cardSurface.withValues(alpha: 0.90),
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(
-                      color: AppPalette.isDark
-                          ? Colors.white.withValues(alpha: 0.14)
-                          : AppPalette.indigo.withValues(alpha: 0.16),
-                      width: 1.2,
-                    ),
-                    boxShadow: AppPalette.cardShadow,
-                  ),
-                  child: Row(
-                    children: [
-                      _buildNavItem(
-                        index: 0,
-                        label: 'Beranda',
-                        activeIcon: Icons.home_rounded,
-                        inactiveIcon: Icons.home_outlined,
-                      ),
-                      _buildNavItem(
-                        index: 1,
-                        label: 'Tugas',
-                        activeIcon: Icons.assignment_rounded,
-                        inactiveIcon: Icons.assignment_outlined,
-                      ),
-                      _buildNavItem(
-                        index: 2,
-                        label: 'Pelajaran',
-                        activeIcon: Icons.menu_book_rounded,
-                        inactiveIcon: Icons.menu_book_outlined,
-                      ),
-                      _buildNavItem(
-                        index: 3,
-                        label: 'Riwayat',
-                        activeIcon: Icons.history_rounded,
-                        inactiveIcon: Icons.history_toggle_off_rounded,
-                      ),
-                      _buildNavItem(
-                        index: 4,
-                        label: 'Profil',
-                        activeIcon: Icons.person_rounded,
-                        inactiveIcon: Icons.person_outline_rounded,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: AppPalette.cardSurface,
+          border: Border(
+            top: BorderSide(
+              color: AppPalette.subtleBorder,
+              width: 1,
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem({
-    required int index,
-    required String label,
-    required IconData activeIcon,
-    required IconData inactiveIcon,
-  }) {
-    final isSelected = _selectedIndex == index;
-
-    return Expanded(
-      child: Semantics(
-        selected: isSelected,
-        button: true,
-        label: label,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: () => _selectTab(index),
-            behavior: HitTestBehavior.opaque,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              constraints: const BoxConstraints(minHeight: 48),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-              decoration: BoxDecoration(
-                gradient: isSelected ? AppPalette.buttonGradient : null,
-                borderRadius: BorderRadius.circular(22),
-                boxShadow:
-                    isSelected ? AppPalette.glowShadow(AppPalette.indigo) : null,
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            backgroundColor: AppPalette.cardSurface,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            height: 68,
+            indicatorColor: indicatorColor,
+            labelTextStyle: WidgetStateProperty.resolveWith((states) {
+              final selected = states.contains(WidgetState.selected);
+              return GoogleFonts.inter(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? selectedIconColor : AppColors.textSecondary,
+              );
+            }),
+            iconTheme: WidgetStateProperty.resolveWith((states) {
+              final selected = states.contains(WidgetState.selected);
+              return IconThemeData(
+                size: 22,
+                color: selected ? selectedIconColor : AppColors.textSecondary,
+              );
+            }),
+          ),
+          child: NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _selectTab,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Beranda',
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedScale(
-                    scale: isSelected ? 1.08 : 1.0,
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    child: Icon(
-                      isSelected ? activeIcon : inactiveIcon,
-                      size: 22,
-                      color:
-                          isSelected ? Colors.white : AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color:
-                            isSelected ? Colors.white : AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
+              NavigationDestination(
+                icon: Icon(Icons.assignment_outlined),
+                selectedIcon: Icon(Icons.assignment_rounded),
+                label: 'Tugas',
               ),
-            ),
+              NavigationDestination(
+                icon: Icon(Icons.menu_book_outlined),
+                selectedIcon: Icon(Icons.menu_book_rounded),
+                label: 'Pelajaran',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.history_toggle_off_rounded),
+                selectedIcon: Icon(Icons.history_rounded),
+                label: 'Riwayat',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'Profil',
+              ),
+            ],
           ),
         ),
       ),

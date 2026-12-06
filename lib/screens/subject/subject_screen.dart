@@ -471,19 +471,9 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                             width: 52,
                                             height: 52,
                                             decoration: BoxDecoration(
-                                              gradient: LinearGradient(
-                                                colors: [
-                                                  accentColor,
-                                                  accentColor.withValues(
-                                                      alpha: 0.78),
-                                                ],
-                                                begin: Alignment.topLeft,
-                                                end: Alignment.bottomRight,
-                                              ),
+                                              color: accentColor,
                                               borderRadius:
                                                   BorderRadius.circular(14),
-                                              boxShadow: AppPalette.glowShadow(
-                                                  accentColor),
                                             ),
                                             child: const Icon(
                                               Icons.class_rounded,

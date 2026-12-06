@@ -574,12 +574,7 @@ class DashboardScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppPalette.indigo.withValues(alpha: 0.14),
-                          AppPalette.violet.withValues(alpha: 0.14),
-                        ],
-                      ),
+                      color: AppPalette.royalBlue.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
