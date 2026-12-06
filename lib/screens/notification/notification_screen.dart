@@ -8,10 +8,8 @@ import '../../services/task_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
 import '../../widgets/app_empty_state.dart';
-import '../../widgets/neo_card.dart';
 import '../../widgets/responsive_container.dart';
 import '../../widgets/shimmer_skeleton.dart';
-import '../../widgets/tactile_tap.dart';
 import '../task_detail/task_detail_screen.dart';
 
 class NotificationScreen extends StatelessWidget {
@@ -21,26 +19,13 @@ class NotificationScreen extends StatelessWidget {
   IconData _iconForType(String type) {
     switch (type) {
       case 'tugas_baru':
-        return Icons.assignment_add;
+        return Icons.assignment_outlined;
       case 'tugas_dikumpulkan':
-        return Icons.upload_file_rounded;
+        return Icons.upload_file_outlined;
       case 'tugas_dinilai':
-        return Icons.grade_rounded;
+        return Icons.grade_outlined;
       default:
-        return Icons.notifications_rounded;
-    }
-  }
-
-  Gradient _gradientForType(String type) {
-    switch (type) {
-      case 'tugas_baru':
-        return AppPalette.cyanGradient;
-      case 'tugas_dikumpulkan':
-        return AppPalette.amberGradient;
-      case 'tugas_dinilai':
-        return AppPalette.emeraldGradient;
-      default:
-        return AppPalette.buttonGradient;
+        return Icons.notifications_outlined;
     }
   }
 
@@ -61,51 +46,28 @@ class NotificationScreen extends StatelessWidget {
     BuildContext context,
     NotificationModel notif,
   ) async {
+    final scheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'Hapus Notifikasi?',
-          style: GoogleFonts.outfit(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
-        ),
+        backgroundColor: scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        title: const Text('Hapus Notifikasi?'),
         content: Text(
           'Notifikasi "${notif.title}" akan dihapus dari daftar Anda.',
-          style: GoogleFonts.inter(
-            fontSize: 14,
-            color: AppColors.textSecondary,
-          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              'BATAL',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textSecondary,
-              ),
-            ),
+            child: const Text('Batal'),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusBelum,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.error,
+              foregroundColor: scheme.onError,
             ),
-            child: Text(
-              'HAPUS',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
+            child: const Text('Hapus'),
           ),
         ],
       ),
@@ -154,13 +116,14 @@ class NotificationScreen extends StatelessWidget {
     final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
     final notifService = NotificationService();
 
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      extendBodyBehindAppBar: true,
+      backgroundColor: scheme.surface,
       appBar: AppBar(
         title: const Text('Notifikasi'),
         leading: IconButton(
           tooltip: 'Kembali',
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
@@ -178,245 +141,231 @@ class NotificationScreen extends StatelessWidget {
                   ),
                 );
               },
-              child: Text(
-                'Tandai Dibaca',
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppPalette.isDark
-                      ? const Color(0xFF7DD3FC)
-                      : AppPalette.oceanDeep,
-                ),
-              ),
+              child: const Text('Tandai Dibaca'),
             ),
         ],
       ),
-      body: AppPalette.buildAuroraBackground(
-        child: SafeArea(
-          child: ResponsiveContainer(
-            maxWidth: 760,
-            child: currentUid.isEmpty
-                ? const SingleChildScrollView(
-                    padding: EdgeInsets.all(24),
-                    child: AppEmptyState(
-                      icon: Icons.lock_clock_rounded,
-                      title: 'Sesi Tidak Ditemukan',
-                      subtitle:
-                          'Silakan login kembali untuk melihat daftar notifikasi.',
-                    ),
-                  )
-                : StreamBuilder<List<NotificationModel>>(
-                    stream: notifService.watchNotifications(currentUid),
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const ShimmerListPlaceholder(
-                          itemCount: 4,
-                          padding: EdgeInsets.all(24),
-                        );
-                      }
+      body: ResponsiveContainer(
+        maxWidth: 760,
+        child: currentUid.isEmpty
+            ? const SingleChildScrollView(
+                padding: EdgeInsets.all(24),
+                child: AppEmptyState(
+                  icon: Icons.lock_outline,
+                  title: 'Sesi Tidak Ditemukan',
+                  subtitle:
+                      'Silakan login kembali untuk melihat daftar notifikasi.',
+                ),
+              )
+            : StreamBuilder<List<NotificationModel>>(
+                stream: notifService.watchNotifications(currentUid),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const ShimmerListPlaceholder(
+                      itemCount: 4,
+                      padding: EdgeInsets.all(24),
+                    );
+                  }
 
-                      if (snapshot.hasError) {
-                        final errText =
-                            snapshot.error.toString().toLowerCase();
-                        final isPermissionError =
-                            errText.contains('permission-denied') ||
-                                errText.contains('missing or insufficient');
-                        return SingleChildScrollView(
-                          padding: const EdgeInsets.all(24),
-                          child: AppEmptyState(
-                            icon: isPermissionError
-                                ? Icons.lock_outline_rounded
-                                : Icons.cloud_off_rounded,
-                            title: 'Gagal Memuat Notifikasi',
-                            subtitle: isPermissionError
-                                ? 'Akses koleksi notifikasi ditolak oleh aturan Firestore. Pastikan firestore.rules sudah di-publish di Firebase Console.'
-                                : 'Periksa koneksi internet Anda lalu coba buka ulang halaman ini.',
-                            iconGradient: AppPalette.roseGradient,
-                            glowColor: AppPalette.rose,
+                  if (snapshot.hasError) {
+                    final errText = snapshot.error.toString().toLowerCase();
+                    final isPermissionError =
+                        errText.contains('permission-denied') ||
+                            errText.contains('missing or insufficient');
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: AppEmptyState(
+                        icon: isPermissionError
+                            ? Icons.lock_outline
+                            : Icons.cloud_off_outlined,
+                        title: 'Gagal Memuat Notifikasi',
+                        subtitle: isPermissionError
+                            ? 'Akses koleksi notifikasi ditolak oleh aturan Firestore. Pastikan firestore.rules sudah di-publish di Firebase Console.'
+                            : 'Periksa koneksi internet Anda lalu coba buka ulang halaman ini.',
+                        iconGradient: AppPalette.roseGradient,
+                        glowColor: AppPalette.rose,
+                      ),
+                    );
+                  }
+
+                  final notifications = snapshot.data ?? [];
+                  if (notifications.isEmpty) {
+                    return const SingleChildScrollView(
+                      physics: ClampingScrollPhysics(),
+                      padding: EdgeInsets.all(24),
+                      child: AppEmptyState(
+                        icon: Icons.notifications_outlined,
+                        title: 'Belum Ada Notifikasi',
+                        subtitle:
+                            'Notifikasi tugas baru, pengumpulan, dan penilaian akan muncul otomatis di sini.',
+                      ),
+                    );
+                  }
+
+                  return ListView.separated(
+                    physics: const ClampingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+                    itemCount: notifications.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final notif = notifications[index];
+                      final isUnread = !notif.isRead;
+                      final accent = _accentForType(notif.type);
+                      final dismissKey = ValueKey(
+                        notif.id ?? 'notif_${notif.title}_$index',
+                      );
+
+                      return Dismissible(
+                        key: dismissKey,
+                        direction: DismissDirection.endToStart,
+                        confirmDismiss: (_) =>
+                            _showDeleteConfirmation(context, notif),
+                        onDismissed: (_) {
+                          final notifId = notif.id;
+                          if (notifId != null && notifId.isNotEmpty) {
+                            HapticFeedback.mediumImpact();
+                            notifService.hapusNotifikasi(notifId);
+                          }
+                        },
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 22),
+                          decoration: BoxDecoration(
+                            color: scheme.errorContainer,
+                            borderRadius: BorderRadius.circular(16),
                           ),
-                        );
-                      }
-
-                      final notifications = snapshot.data ?? [];
-                      if (notifications.isEmpty) {
-                        return const SingleChildScrollView(
-                          physics: BouncingScrollPhysics(),
-                          padding: EdgeInsets.all(24),
-                          child: AppEmptyState(
-                            icon: Icons.notifications_none_rounded,
-                            title: 'Belum Ada Notifikasi',
-                            subtitle:
-                                'Notifikasi tugas baru, pengumpulan, dan penilaian akan muncul otomatis di sini.',
-                          ),
-                        );
-                      }
-
-                      return ListView.separated(
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
-                        itemCount: notifications.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 14),
-                        itemBuilder: (context, index) {
-                          final notif = notifications[index];
-                          final isUnread = !notif.isRead;
-                          final accent = _accentForType(notif.type);
-                          final dismissKey = ValueKey(
-                            notif.id ?? 'notif_${notif.title}_$index',
-                          );
-
-                          return Dismissible(
-                            key: dismissKey,
-                            direction: DismissDirection.endToStart,
-                            confirmDismiss: (_) =>
-                                _showDeleteConfirmation(context, notif),
-                            onDismissed: (_) {
-                              final notifId = notif.id;
-                              if (notifId != null && notifId.isNotEmpty) {
-                                HapticFeedback.mediumImpact();
-                                notifService.hapusNotifikasi(notifId);
-                              }
-                            },
-                            background: Container(
-                              alignment: Alignment.centerRight,
-                              padding: const EdgeInsets.only(right: 22),
-                              decoration: BoxDecoration(
-                                gradient: AppPalette.roseGradient,
-                                borderRadius: BorderRadius.circular(22),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text(
+                                'Hapus',
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onErrorContainer,
+                                ),
                               ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.delete_outline,
+                                color: scheme.onErrorContainer,
+                                size: 22,
+                              ),
+                            ],
+                          ),
+                        ),
+                        child: Card(
+                          elevation: 0,
+                          margin: EdgeInsets.zero,
+                          color: isUnread
+                              ? scheme.secondaryContainer
+                                  .withValues(alpha: 0.45)
+                              : scheme.surfaceContainerLow,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () => _handleTapNotification(context, notif),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'Hapus',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: isUnread
+                                          ? scheme.primaryContainer
+                                          : scheme.surfaceContainer,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Icon(
+                                      _iconForType(notif.type),
+                                      color: isUnread
+                                          ? scheme.onPrimaryContainer
+                                          : scheme.onSurfaceVariant,
+                                      size: 20,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  const Icon(
-                                    Icons.delete_outline_rounded,
-                                    color: Colors.white,
-                                    size: 22,
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            if (isUnread) ...[
+                                              Container(
+                                                width: 8,
+                                                height: 8,
+                                                decoration: BoxDecoration(
+                                                  color: scheme.primary,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                            ],
+                                            Expanded(
+                                              child: Text(
+                                                notif.title,
+                                                style: GoogleFonts
+                                                    .plusJakartaSans(
+                                                  fontSize: 15,
+                                                  fontWeight: isUnread
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w600,
+                                                  color: scheme.onSurface,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          notif.description,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 13,
+                                            height: 1.4,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          notif.relativeTime,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 12,
+                                            color: isUnread
+                                                ? accent
+                                                : scheme.onSurfaceVariant,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Hapus Notifikasi',
+                                    icon: Icon(
+                                      Icons.delete_outline,
+                                      size: 20,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                    onPressed: () =>
+                                        _confirmAndDelete(context, notif),
                                   ),
                                 ],
                               ),
                             ),
-                            child: TactileTap(
-                              semanticLabel: 'Notifikasi ${notif.title}',
-                              onTap: () =>
-                                  _handleTapNotification(context, notif),
-                              child: NeoCard(
-                                accentColor: isUnread ? accent : null,
-                                padding: const EdgeInsets.all(16),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(11),
-                                      decoration: BoxDecoration(
-                                        gradient: isUnread
-                                            ? _gradientForType(notif.type)
-                                            : null,
-                                        color: isUnread
-                                            ? null
-                                            : AppPalette.cardSurfaceAlt,
-                                        shape: BoxShape.circle,
-                                        border: isUnread
-                                            ? null
-                                            : Border.all(
-                                                color: AppPalette.subtleBorder),
-                                        boxShadow: isUnread
-                                            ? AppPalette.glowShadow(accent)
-                                            : null,
-                                      ),
-                                      child: Icon(
-                                        _iconForType(notif.type),
-                                        color: isUnread
-                                            ? Colors.white
-                                            : AppColors.textSecondary,
-                                        size: 20,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              if (isUnread) ...[
-                                                Container(
-                                                  width: 8,
-                                                  height: 8,
-                                                  decoration: BoxDecoration(
-                                                    color: accent,
-                                                    shape: BoxShape.circle,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 6),
-                                              ],
-                                              Expanded(
-                                                child: Text(
-                                                  notif.title,
-                                                  style: GoogleFonts.outfit(
-                                                    fontSize: 15,
-                                                    fontWeight: isUnread
-                                                        ? FontWeight.bold
-                                                        : FontWeight.w600,
-                                                    color:
-                                                        AppColors.textPrimary,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            notif.description,
-                                            style: GoogleFonts.inter(
-                                              fontSize: 13,
-                                              height: 1.4,
-                                              color: AppColors.textSecondary,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            notif.relativeTime,
-                                            style: GoogleFonts.inter(
-                                              fontSize: 12,
-                                              color: isUnread
-                                                  ? accent
-                                                  : AppColors.textLight,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Hapus Notifikasi',
-                                      icon: Icon(
-                                        Icons.delete_outline_rounded,
-                                        size: 20,
-                                        color: AppColors.textLight,
-                                      ),
-                                      onPressed: () =>
-                                          _confirmAndDelete(context, notif),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                          ),
+                        ),
                       );
                     },
-                  ),
-          ),
-        ),
+                  );
+                },
+              ),
       ),
     );
   }

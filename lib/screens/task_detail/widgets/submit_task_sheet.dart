@@ -133,16 +133,13 @@ class _SubmitTaskSheetState extends State<SubmitTaskSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
         child: Form(
           key: _formKey,
           child: Column(
@@ -151,10 +148,10 @@ class _SubmitTaskSheetState extends State<SubmitTaskSheet> {
             children: [
               Text(
                 _isEditing ? 'Perbarui Pengumpulan' : 'Unggah Tugas',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
                 ),
               ),
               const SizedBox(height: 8),
@@ -162,7 +159,7 @@ class _SubmitTaskSheetState extends State<SubmitTaskSheet> {
                 'Masukkan tautan (link) Google Drive, GitHub, atau dokumen hasil tugas Anda.',
                 style: GoogleFonts.inter(
                   fontSize: 14,
-                  color: AppColors.textSecondary,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 20),
@@ -170,7 +167,7 @@ class _SubmitTaskSheetState extends State<SubmitTaskSheet> {
                 controller: _linkController,
                 label: 'Tautan Tugas',
                 hint: 'https://drive.google.com/...',
-                icon: Icons.link_rounded,
+                icon: Icons.link,
                 validator: (value) {
                   final raw = value?.trim() ?? '';
                   if (raw.isEmpty) return 'Tautan tugas tidak boleh kosong';
@@ -189,9 +186,9 @@ class _SubmitTaskSheetState extends State<SubmitTaskSheet> {
                 controller: _noteController,
                 label: 'Catatan untuk Guru (Opsional)',
                 hint: 'Contoh: Tugas sudah lengkap beserta lampiran',
-                icon: Icons.notes_rounded,
+                icon: Icons.notes,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               PrimaryButton(
                 text: _isSubmitting
                     ? 'MENGIRIM...'

@@ -4,14 +4,12 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../models/pengumpulan_model.dart';
 import '../../services/submission_service.dart';
 import '../../services/task_service.dart';
-import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
 import '../../widgets/app_empty_state.dart';
 import '../../widgets/neo_card.dart';
 import '../../widgets/notification_bell_button.dart';
 import '../../widgets/responsive_container.dart';
 import '../../widgets/shimmer_skeleton.dart';
-import '../../widgets/tactile_tap.dart';
 import '../task_detail/task_detail_screen.dart';
 
 class HistoryScreen extends StatelessWidget {
@@ -23,138 +21,136 @@ class HistoryScreen extends StatelessWidget {
     final activeRole = role ?? 'Siswa';
     final isSiswa = activeRole.toLowerCase() == 'siswa';
     final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      body: AppPalette.buildAuroraBackground(
-        child: SafeArea(
-          bottom: false,
-          child: ResponsiveContainer(
-            maxWidth: 760,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header selaras dengan tab lainnya
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Riwayat Tugas',
-                              style: GoogleFonts.outfit(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
+      backgroundColor: scheme.surface,
+      body: SafeArea(
+        bottom: false,
+        child: ResponsiveContainer(
+          maxWidth: 760,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Riwayat Tugas',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                              color: scheme.onSurface,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              isSiswa
-                                  ? 'Arsip tugas yang sudah kamu kumpulkan & nilai'
-                                  : 'Rekap pengumpulan & penilaian tugas siswa',
-                              style: GoogleFonts.inter(
-                                fontSize: 14,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      NotificationBellButton(role: activeRole),
-                    ],
-                  ),
-                ),
-
-                Expanded(
-                  child: currentUid.isEmpty
-                      ? const SingleChildScrollView(
-                          padding: EdgeInsets.fromLTRB(24, 24, 24, 120),
-                          child: AppEmptyState(
-                            icon: Icons.lock_clock_rounded,
-                            title: 'Sesi Tidak Ditemukan',
-                            subtitle:
-                                'Silakan login kembali untuk melihat riwayat tugas.',
                           ),
-                        )
-                      : StreamBuilder<List<PengumpulanModel>>(
-                          stream: isSiswa
-                              ? SubmissionService()
-                                  .watchSubmissionsByStudent(currentUid)
-                              : SubmissionService()
-                                  .watchSubmissionsByGuru(currentUid),
-                          builder: (context, snapshot) {
-                            if (snapshot.connectionState ==
-                                ConnectionState.waiting) {
-                              return const ShimmerListPlaceholder(itemCount: 4);
-                            }
+                          const SizedBox(height: 2),
+                          Text(
+                            isSiswa
+                                ? 'Arsip tugas yang sudah kamu kumpulkan & nilai'
+                                : 'Rekap pengumpulan & penilaian tugas siswa',
+                            style: GoogleFonts.inter(
+                              fontSize: 13.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    NotificationBellButton(role: activeRole),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: currentUid.isEmpty
+                    ? const SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(24, 24, 24, 24),
+                        child: AppEmptyState(
+                          icon: Icons.lock_outline,
+                          title: 'Sesi Tidak Ditemukan',
+                          subtitle:
+                              'Silakan login kembali untuk melihat riwayat tugas.',
+                        ),
+                      )
+                    : StreamBuilder<List<PengumpulanModel>>(
+                        stream: isSiswa
+                            ? SubmissionService()
+                                .watchSubmissionsByStudent(currentUid)
+                            : SubmissionService()
+                                .watchSubmissionsByGuru(currentUid),
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return const ShimmerListPlaceholder(itemCount: 4);
+                          }
 
-                            if (snapshot.hasError) {
-                              return const SingleChildScrollView(
-                                padding: EdgeInsets.fromLTRB(24, 24, 24, 120),
-                                child: AppEmptyState(
-                                  icon: Icons.cloud_off_rounded,
-                                  title: 'Gagal Memuat Riwayat',
-                                  subtitle:
-                                      'Periksa koneksi internet Anda lalu coba buka ulang halaman ini.',
-                                  iconGradient: AppPalette.roseGradient,
-                                  glowColor: AppPalette.rose,
-                                ),
-                              );
-                            }
+                          if (snapshot.hasError) {
+                            return const SingleChildScrollView(
+                              padding: EdgeInsets.fromLTRB(24, 24, 24, 24),
+                              child: AppEmptyState(
+                                icon: Icons.cloud_off_outlined,
+                                title: 'Gagal Memuat Riwayat',
+                                subtitle:
+                                    'Periksa koneksi internet Anda lalu coba buka ulang halaman ini.',
+                                iconGradient: AppPalette.roseGradient,
+                                glowColor: AppPalette.rose,
+                              ),
+                            );
+                          }
 
-                            final submissions = snapshot.data ?? [];
-                            if (submissions.isEmpty) {
-                              return SingleChildScrollView(
-                                physics: const BouncingScrollPhysics(),
-                                padding:
-                                    const EdgeInsets.fromLTRB(24, 24, 24, 120),
-                                child: AppEmptyState(
-                                  icon: Icons.history_rounded,
-                                  title: 'Belum Ada Riwayat',
-                                  subtitle: isSiswa
-                                      ? 'Tugas yang sudah kamu kumpulkan akan otomatis muncul di sini beserta nilainya.'
-                                      : 'Hasil pengumpulan dan penilaian tugas siswa akan tampil otomatis di sini.',
-                                  iconGradient: AppPalette.cyanGradient,
-                                  glowColor: AppPalette.cyan,
-                                ),
-                              );
-                            }
+                          final submissions = snapshot.data ?? [];
+                          if (submissions.isEmpty) {
+                            return SingleChildScrollView(
+                              physics: const ClampingScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                              child: AppEmptyState(
+                                icon: Icons.history_outlined,
+                                title: 'Belum Ada Riwayat',
+                                subtitle: isSiswa
+                                    ? 'Tugas yang sudah kamu kumpulkan akan otomatis muncul di sini beserta nilainya.'
+                                    : 'Hasil pengumpulan dan penilaian tugas siswa akan tampil otomatis di sini.',
+                                iconGradient: AppPalette.cyanGradient,
+                                glowColor: AppPalette.cyan,
+                              ),
+                            );
+                          }
 
-                            return ListView.separated(
-                              physics: const BouncingScrollPhysics(),
-                              padding:
-                                  const EdgeInsets.fromLTRB(24, 4, 24, 120),
-                              itemCount: submissions.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 14),
-                              itemBuilder: (context, index) {
-                                final sub = submissions[index];
-                                final tugasId = sub.tugasId;
-                                final judulTugas = sub.judulTugas.isNotEmpty
-                                    ? sub.judulTugas
-                                    : 'Tugas';
-                                final namaMapel = sub.namaMapel.isNotEmpty
-                                    ? sub.namaMapel
-                                    : '-';
-                                final kelas = sub.kelas;
-                                final namaSiswa = sub.namaSiswa;
-                                final waktuKumpul = sub.waktuKumpul.isNotEmpty
-                                    ? sub.waktuKumpul
-                                    : '-';
-                                final nilai = sub.nilai;
-                                final isGraded = nilai != null;
-                                final catatanGuru = sub.catatanGuru ?? '';
-                                final accent = isGraded
-                                    ? AppPalette.emerald
-                                    : AppPalette.amber;
+                          return ListView.separated(
+                            physics: const ClampingScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                            itemCount: submissions.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final sub = submissions[index];
+                              final tugasId = sub.tugasId;
+                              final judulTugas = sub.judulTugas.isNotEmpty
+                                  ? sub.judulTugas
+                                  : 'Tugas';
+                              final namaMapel = sub.namaMapel.isNotEmpty
+                                  ? sub.namaMapel
+                                  : '-';
+                              final kelas = sub.kelas;
+                              final namaSiswa = sub.namaSiswa;
+                              final waktuKumpul = sub.waktuKumpul.isNotEmpty
+                                  ? sub.waktuKumpul
+                                  : '-';
+                              final nilai = sub.nilai;
+                              final isGraded = nilai != null;
+                              final catatanGuru = sub.catatanGuru ?? '';
 
-                                return TactileTap(
-                                  semanticLabel: 'Riwayat $judulTugas',
+                              return NeoCard(
+                                borderRadius: 16,
+                                padding: EdgeInsets.zero,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(16),
                                   onTap: tugasId.isEmpty
                                       ? null
                                       : () async {
@@ -175,99 +171,106 @@ class HistoryScreen extends StatelessWidget {
                                             ),
                                           );
                                         },
-                                  child: NeoCard(
-                                    accentColor: accent,
-                                    padding: const EdgeInsets.all(18),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
                                         Row(
                                           children: [
-                                            Flexible(
-                                              child: Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 10,
-                                                        vertical: 4),
-                                                decoration: BoxDecoration(
-                                                  color: AppPalette.indigo
-                                                      .withValues(alpha: 0.12),
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
-                                                ),
-                                                child: Text(
-                                                  kelas.isNotEmpty
-                                                      ? '$namaMapel • $kelas'
-                                                      : namaMapel,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: GoogleFonts.inter(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: AppPalette.isDark
-                                                        ? const Color(
-                                                            0xFFA5B4FC)
-                                                        : AppPalette.indigo,
+                                            Container(
+                                              width: 40,
+                                              height: 40,
+                                              decoration: BoxDecoration(
+                                                color: isGraded
+                                                    ? scheme.tertiaryContainer
+                                                    : scheme.secondaryContainer,
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Icon(
+                                                isGraded
+                                                    ? Icons
+                                                        .workspace_premium_outlined
+                                                    : Icons.schedule_outlined,
+                                                size: 20,
+                                                color: isGraded
+                                                    ? scheme.onTertiaryContainer
+                                                    : scheme
+                                                        .onSecondaryContainer,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    judulTugas,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: GoogleFonts
+                                                        .plusJakartaSans(
+                                                      fontSize: 15.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: scheme.onSurface,
+                                                    ),
                                                   ),
-                                                ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    kelas.isNotEmpty
+                                                        ? '$namaMapel • $kelas'
+                                                        : namaMapel,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: GoogleFonts.inter(
+                                                      fontSize: 12.5,
+                                                      color: scheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
                                             ),
                                             const SizedBox(width: 8),
                                             Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                      horizontal: 10,
-                                                      vertical: 4),
-                                              decoration: BoxDecoration(
-                                                gradient: isGraded
-                                                    ? AppPalette.emeraldGradient
-                                                    : AppPalette.amberGradient,
-                                                borderRadius:
-                                                    BorderRadius.circular(20),
+                                                horizontal: 9,
+                                                vertical: 5,
                                               ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(
-                                                    isGraded
-                                                        ? Icons.grade_rounded
-                                                        : Icons
-                                                            .hourglass_top_rounded,
-                                                    size: 12,
-                                                    color: Colors.white,
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  Text(
-                                                    isGraded
-                                                        ? 'Nilai: $nilai'
-                                                        : 'Menunggu Nilai',
-                                                    style: GoogleFonts.inter(
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      color: Colors.white,
-                                                    ),
-                                                  ),
-                                                ],
+                                              decoration: BoxDecoration(
+                                                color: isGraded
+                                                    ? AppPalette.emerald
+                                                        .withValues(alpha: 0.14)
+                                                    : AppPalette.amber
+                                                        .withValues(
+                                                            alpha: 0.14),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: Text(
+                                                isGraded
+                                                    ? 'Nilai: $nilai'
+                                                    : 'Menunggu Nilai',
+                                                style: GoogleFonts.inter(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isGraded
+                                                      ? AppPalette.emerald
+                                                      : AppPalette.amber,
+                                                ),
                                               ),
                                             ),
                                           ],
                                         ),
-                                        const SizedBox(height: 12),
-                                        Text(
-                                          judulTugas,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.outfit(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.bold,
-                                            color: AppColors.textPrimary,
-                                          ),
-                                        ),
                                         if (!isSiswa) ...[
-                                          const SizedBox(height: 4),
+                                          const SizedBox(height: 10),
                                           Text(
                                             'Dikumpulkan oleh: $namaSiswa',
                                             maxLines: 1,
@@ -275,7 +278,7 @@ class HistoryScreen extends StatelessWidget {
                                             style: GoogleFonts.inter(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
-                                              color: AppColors.textPrimary,
+                                              color: scheme.onSurface,
                                             ),
                                           ),
                                         ],
@@ -283,9 +286,9 @@ class HistoryScreen extends StatelessWidget {
                                         Row(
                                           children: [
                                             Icon(
-                                              Icons.check_circle_outline_rounded,
+                                              Icons.check_circle_outline,
                                               size: 15,
-                                              color: AppColors.statusSelesai,
+                                              color: AppPalette.emerald,
                                             ),
                                             const SizedBox(width: 6),
                                             Expanded(
@@ -296,14 +299,14 @@ class HistoryScreen extends StatelessWidget {
                                                 style: GoogleFonts.inter(
                                                   fontSize: 12,
                                                   color:
-                                                      AppColors.textSecondary,
+                                                      scheme.onSurfaceVariant,
                                                 ),
                                               ),
                                             ),
                                             Icon(
-                                              Icons.arrow_forward_ios_rounded,
-                                              size: 13,
-                                              color: AppColors.textSecondary,
+                                              Icons.chevron_right,
+                                              size: 18,
+                                              color: scheme.onSurfaceVariant,
                                             ),
                                           ],
                                         ),
@@ -313,19 +316,16 @@ class HistoryScreen extends StatelessWidget {
                                             width: double.infinity,
                                             padding: const EdgeInsets.all(10),
                                             decoration: BoxDecoration(
-                                              color: AppPalette.cardSurfaceAlt,
+                                              color: scheme.surfaceContainer,
                                               borderRadius:
                                                   BorderRadius.circular(12),
-                                              border: Border.all(
-                                                color: AppPalette.subtleBorder,
-                                              ),
                                             ),
                                             child: Text(
                                               'Feedback: "$catatanGuru"',
                                               style: GoogleFonts.inter(
                                                 fontSize: 12,
                                                 fontStyle: FontStyle.italic,
-                                                color: AppColors.textSecondary,
+                                                color: scheme.onSurfaceVariant,
                                               ),
                                             ),
                                           ),
@@ -333,14 +333,14 @@ class HistoryScreen extends StatelessWidget {
                                       ],
                                     ),
                                   ),
-                                );
-                              },
-                            );
-                          },
-                        ),
-                ),
-              ],
-            ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
         ),
       ),

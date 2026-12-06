@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../helpers/session_helper.dart';
 import '../../utils/app_colors.dart';
-import '../../utils/app_palette.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/responsive_container.dart';
 import '../login/login_screen.dart';
@@ -64,10 +63,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppPalette.isDark;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: AppPalette.canvasBg,
+      backgroundColor: scheme.surface,
       body: SafeArea(
         child: ResponsiveContainer(
           maxWidth: 520,
@@ -89,9 +88,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             width: 56,
                             height: 56,
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF1E3A8A)
-                                  : const Color(0xFFDBEAFE),
+                              color: scheme.primaryContainer,
                               borderRadius: BorderRadius.circular(16),
                             ),
                             padding: const EdgeInsets.all(10),
@@ -122,39 +119,27 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           ),
                           const SizedBox(height: 32),
                           _buildFeatureRow(
-                            icon: Icons.assignment_turned_in_rounded,
-                            iconColor: isDark
-                                ? const Color(0xFF93C5FD)
-                                : AppPalette.royalBlue,
-                            tonalBg: isDark
-                                ? const Color(0xFF1E3A8A).withValues(alpha: 0.55)
-                                : const Color(0xFFDBEAFE),
+                            icon: Icons.assignment_turned_in_outlined,
+                            iconColor: scheme.onPrimaryContainer,
+                            tonalBg: scheme.primaryContainer,
                             title: 'Atur Tugas dengan Mudah',
                             description:
                                 'Semua tugas dari berbagai mata pelajaran tersusun rapi berdasarkan tenggat.',
                           ),
                           const SizedBox(height: 22),
                           _buildFeatureRow(
-                            icon: Icons.notifications_active_rounded,
-                            iconColor: isDark
-                                ? const Color(0xFFFCD34D)
-                                : AppPalette.amber,
-                            tonalBg: isDark
-                                ? const Color(0xFF78350F).withValues(alpha: 0.45)
-                                : const Color(0xFFFEF3C7),
+                            icon: Icons.notifications_active_outlined,
+                            iconColor: scheme.onSecondaryContainer,
+                            tonalBg: scheme.secondaryContainer,
                             title: 'Pengingat Otomatis',
                             description:
                                 'Pantau tugas yang mendekati tenggat agar tidak ada yang terlewat.',
                           ),
                           const SizedBox(height: 22),
                           _buildFeatureRow(
-                            icon: Icons.bar_chart_rounded,
-                            iconColor: isDark
-                                ? const Color(0xFF6EE7B7)
-                                : AppPalette.emerald,
-                            tonalBg: isDark
-                                ? const Color(0xFF064E3B).withValues(alpha: 0.55)
-                                : const Color(0xFFD1FAE5),
+                            icon: Icons.bar_chart_outlined,
+                            iconColor: scheme.onTertiaryContainer,
+                            tonalBg: scheme.tertiaryContainer,
                             title: 'Pantau Progres Belajar',
                             description:
                                 'Lihat status pengumpulan, catatan guru, dan rekap nilai secara langsung.',

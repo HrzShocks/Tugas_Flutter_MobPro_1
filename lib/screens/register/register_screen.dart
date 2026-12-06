@@ -191,7 +191,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       alignment: Alignment.centerLeft,
                       child: IconButton(
                         tooltip: 'Kembali',
-                        icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                        icon: const Icon(Icons.arrow_back),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ),
@@ -229,7 +229,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               controller: _nameController,
                               label: 'Nama Lengkap',
                               hint: 'Masukkan nama Anda',
-                              icon: Icons.person_outline_rounded,
+                              icon: Icons.person_outline,
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
                                   return 'Nama tidak boleh kosong';
@@ -261,7 +261,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               controller: _passwordController,
                               label: 'Password',
                               hint: '••••••••',
-                              icon: Icons.lock_outline_rounded,
+                              icon: Icons.lock_outline,
                               isPassword: _obscurePassword,
                               suffixIcon: IconButton(
                                 tooltip: _obscurePassword
@@ -294,7 +294,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               controller: _confirmPasswordController,
                               label: 'Konfirmasi Password',
                               hint: '••••••••',
-                              icon: Icons.lock_outline_rounded,
+                              icon: Icons.lock_outline,
                               isPassword: _obscureConfirmPassword,
                               suffixIcon: IconButton(
                                 tooltip: _obscureConfirmPassword
@@ -325,27 +325,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             const SizedBox(height: 24),
 
-                            // Segmented Control for Role
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: AppPalette.cardSurfaceAlt,
-                                borderRadius: BorderRadius.circular(14),
-                                border:
-                                    Border.all(color: AppPalette.subtleBorder),
-                              ),
-                              child: Row(
-                                children: [
-                                  _buildRoleOption('Siswa'),
-                                  _buildRoleOption('Guru'),
+                            // M3 Segmented Control for Role
+                            SizedBox(
+                              width: double.infinity,
+                              child: SegmentedButton<String>(
+                                segments: const [
+                                  ButtonSegment<String>(
+                                    value: 'Siswa',
+                                    label: Text('Siswa'),
+                                    icon: Icon(Icons.school_outlined),
+                                  ),
+                                  ButtonSegment<String>(
+                                    value: 'Guru',
+                                    label: Text('Guru'),
+                                    icon: Icon(Icons.badge_outlined),
+                                  ),
                                 ],
+                                selected: {_selectedRole},
+                                onSelectionChanged: _isLoading
+                                    ? null
+                                    : (selection) {
+                                        final role = selection.first;
+                                        if (_selectedRole != role) {
+                                          HapticFeedback.selectionClick();
+                                          setState(() => _selectedRole = role);
+                                        }
+                                      },
                               ),
                             ),
 
                             const SizedBox(height: 28),
                             PrimaryButton(
                               text: 'DAFTAR',
-                              icon: Icons.person_add_alt_1_rounded,
+                              icon: Icons.person_add_outlined,
                               isLoading: _isLoading,
                               loadingText: 'MENDAFTAR...',
                               onPressed: _handleRegister,
@@ -373,32 +385,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             const SizedBox(height: 20),
                             SizedBox(
                               width: double.infinity,
+                              height: 52,
                               child: OutlinedButton(
                                 onPressed:
                                     _isLoading ? null : _handleGoogleRegister,
                                 style: OutlinedButton.styleFrom(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 15),
-                                  side:
-                                      BorderSide(color: AppPalette.subtleBorder),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerLow,
+                                  side: BorderSide(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outlineVariant,
                                   ),
-                                  backgroundColor: AppPalette.cardSurfaceAlt,
+                                  shape: const StadiumBorder(),
                                 ),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Image.asset(
                                       'assets/images/google_logo.png',
-                                      height: 22,
-                                      width: 22,
+                                      height: 20,
+                                      width: 20,
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
                                       'Daftar dengan Google',
                                       style: GoogleFonts.inter(
-                                        color: AppColors.textPrimary,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
                                         fontWeight: FontWeight.w600,
                                         fontSize: 15,
                                       ),
@@ -414,40 +430,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 16),
                   ],
                 ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRoleOption(String role) {
-    final isSelected = _selectedRole == role;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          if (!_isLoading && _selectedRole != role) {
-            HapticFeedback.selectionClick();
-            setState(() => _selectedRole = role);
-          }
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            gradient: isSelected ? AppPalette.buttonGradient : null,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow:
-                isSelected ? AppPalette.glowShadow(AppPalette.indigo) : [],
-          ),
-          child: Center(
-            child: Text(
-              role,
-              style: GoogleFonts.inter(
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : AppColors.textSecondary,
               ),
             ),
           ),

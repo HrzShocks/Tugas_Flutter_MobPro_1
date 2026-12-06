@@ -11,14 +11,11 @@ import '../../services/submission_service.dart';
 import '../../services/task_service.dart';
 import '../../theme/theme_manager.dart';
 import '../../utils/app_colors.dart';
-import '../../utils/app_palette.dart';
 import '../../utils/status_helpers.dart';
 import '../../widgets/app_info_dialogs.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/neo_card.dart';
-import '../../widgets/primary_button.dart';
 import '../../widgets/responsive_container.dart';
-import '../../widgets/tactile_tap.dart';
 import '../login/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -74,7 +71,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         controller: nameController,
                         label: 'Nama Lengkap',
                         hint: 'Masukkan nama lengkap',
-                        icon: Icons.person_outline_rounded,
+                        icon: Icons.person_outline,
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
                             return 'Nama tidak boleh kosong';
@@ -109,20 +106,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
-              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
               actions: [
                 TextButton(
                   onPressed:
                       isSaving ? null : () => Navigator.pop(dialogContext),
-                  child: Text(
-                    'BATAL',
-                    style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  child: const Text('Batal'),
                 ),
-                ElevatedButton(
+                FilledButton(
                   onPressed: isSaving
                       ? null
                       : () async {
@@ -167,23 +157,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             );
                           }
                         },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
-                  ),
-                  child: Text(
-                    isSaving ? 'MENYIMPAN...' : 'SIMPAN',
-                    style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: Text(isSaving ? 'Menyimpan...' : 'Simpan'),
                 ),
               ],
             );
@@ -225,14 +199,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ? '${isSiswa ? 'NISN' : 'NIP'}: $nomorInduk'
             : email;
 
+        final scheme = Theme.of(context).colorScheme;
         return Scaffold(
-          extendBodyBehindAppBar: true,
+          backgroundColor: scheme.surface,
           appBar: AppBar(
             title: const Text('Profil Saya'),
             actions: [
               IconButton(
                 tooltip: 'Edit Profil',
-                icon: const Icon(Icons.edit_rounded),
+                icon: const Icon(Icons.edit_outlined),
                 onPressed: currentUid.isEmpty
                     ? null
                     : () => _showEditProfileDialog(
@@ -246,241 +221,200 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-          body: AppPalette.buildAuroraBackground(
-            child: SafeArea(
-              bottom: false,
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
-                child: ResponsiveContainer(
-                  maxWidth: 760,
-                  child: Column(
-                    children: [
-                      // Profile Header
-                      Center(
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 100,
-                              height: 100,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: AppPalette.primaryGradient,
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.55),
-                                  width: 2.5,
-                                ),
-                                boxShadow:
-                                    AppPalette.glowShadow(AppPalette.indigo),
-                              ),
-                              child: Icon(
-                                isSiswa
-                                    ? Icons.face_rounded
-                                    : Icons.workspace_premium_rounded,
-                                size: 48,
-                                color: Colors.white,
-                              ),
-                            ),
-                      const SizedBox(height: 16),
-                      Text(
-                        name,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.outfit(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.secondary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          widget.role,
-                          style: GoogleFonts.inter(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.secondary,
+          body: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+            child: ResponsiveContainer(
+              maxWidth: 760,
+              child: Column(
+                children: [
+                  // Profile Header M3
+                  Center(
+                    child: Column(
+                      children: [
+                        CircleAvatar(
+                          radius: 46,
+                          backgroundColor: scheme.primaryContainer,
+                          foregroundColor: scheme.onPrimaryContainer,
+                          child: Icon(
+                            isSiswa
+                                ? Icons.person_outline
+                                : Icons.badge_outlined,
+                            size: 42,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (idInfo.isNotEmpty)
+                        const SizedBox(height: 14),
                         Text(
-                          idInfo,
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            color: AppColors.textSecondary,
+                          name,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w800,
+                            color: scheme.onSurface,
                           ),
                         ),
-                      const SizedBox(height: 4),
-                      Text(
-                        sekolah,
-                        style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary,
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.secondaryContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            widget.role,
+                            style: GoogleFonts.inter(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSecondaryContainer,
+                            ),
+                          ),
                         ),
-                      ),
-                      if (jurusan.isNotEmpty) ...[
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 10),
+                        if (idInfo.isNotEmpty)
+                          Text(
+                            idInfo,
+                            style: GoogleFonts.inter(
+                              fontSize: 13.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        const SizedBox(height: 3),
                         Text(
-                          jurusan,
+                          sekolah,
                           style: GoogleFonts.inter(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w500,
+                            color: scheme.onSurface,
                           ),
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 40),
-
-                // Stats Real-Time dari Firestore
-                isSiswa
-                    ? _buildSiswaStatsCard(currentUid)
-                    : _buildGuruStatsCard(currentUid),
-
-                const SizedBox(height: 32),
-
-                // Section: Tampilan
-                _buildSectionTitle('Tampilan'),
-                ValueListenableBuilder<bool>(
-                  valueListenable: ThemeManager.isDarkMode,
-                  builder: (context, isDarkMode, _) {
-                    return _buildSwitchTile(
-                      title: 'Mode Gelap',
-                      subtitle: 'Gunakan tema gelap',
-                      icon: Icons.dark_mode_outlined,
-                      value: isDarkMode,
-                      onChanged: (val) {
-                        ThemeManager.toggle();
-                      },
-                    );
-                  },
-                ),
-                const SizedBox(height: 24),
-
-                // Section: Akun & Lainnya
-                _buildSectionTitle('Lainnya'),
-                _buildMenuTile(
-                  title: 'Bahasa',
-                  subtitle: 'Indonesia',
-                  icon: Icons.language_rounded,
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content:
-                            Text('Saat ini hanya mendukung Bahasa Indonesia'),
-                      ),
-                    );
-                  },
-                ),
-                _buildMenuTile(
-                  title: 'Bantuan',
-                  subtitle: 'Panduan penggunaan & kontak',
-                  icon: Icons.help_outline_rounded,
-                  onTap: () => AppInfoDialogs.showHelpDialog(context),
-                ),
-                _buildMenuTile(
-                  title: 'Tentang Aplikasi',
-                  subtitle: 'Versi 1.0.0 • TugasKu',
-                  icon: Icons.info_outline_rounded,
-                  onTap: () => AppInfoDialogs.showAboutAppDialog(context),
-                ),
-
-                const SizedBox(height: 32),
-                PrimaryButton(
-                  text: 'KELUAR',
-                  icon: Icons.logout_rounded,
-                  gradient: AppPalette.roseGradient,
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (dialogContext) => AlertDialog(
-                        backgroundColor: AppColors.surface,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        title: Text(
-                          'Konfirmasi',
-                          style: GoogleFonts.outfit(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        content: Text(
-                          'Apakah Anda yakin ingin keluar dari aplikasi?',
-                          style: GoogleFonts.inter(
-                            fontSize: 16,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        actionsPadding:
-                            const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(dialogContext),
-                            child: Text(
-                              'BATAL',
-                              style: GoogleFonts.outfit(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                          ElevatedButton(
-                            onPressed: () async {
-                              Navigator.pop(dialogContext);
-                              await AuthService().logout();
-                              if (!context.mounted) return;
-                              Navigator.pushAndRemoveUntil(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const LoginScreen(),
-                                ),
-                                (route) => false,
-                              );
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.statusBelum,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 12,
-                              ),
-                            ),
-                            child: Text(
-                              'KELUAR',
-                              style: GoogleFonts.outfit(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+                        if (jurusan.isNotEmpty) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            jurusan,
+                            style: GoogleFonts.inter(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.primary,
                             ),
                           ),
                         ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Stats Real-Time dari Firestore
+                  isSiswa
+                      ? _buildSiswaStatsCard(currentUid)
+                      : _buildGuruStatsCard(currentUid),
+
+                  const SizedBox(height: 28),
+
+                  // Section: Tampilan
+                  _buildSectionTitle('Tampilan'),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: ThemeManager.isDarkMode,
+                    builder: (context, isDarkMode, _) {
+                      return _buildSwitchTile(
+                        title: 'Mode Gelap',
+                        subtitle: 'Gunakan tema gelap',
+                        icon: Icons.dark_mode_outlined,
+                        value: isDarkMode,
+                        onChanged: (val) {
+                          ThemeManager.toggle();
+                        },
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Section: Akun & Lainnya
+                  _buildSectionTitle('Lainnya'),
+                  _buildMenuTile(
+                    title: 'Bahasa',
+                    subtitle: 'Indonesia',
+                    icon: Icons.language,
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                              'Saat ini hanya mendukung Bahasa Indonesia'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                  ),
+                  _buildMenuTile(
+                    title: 'Bantuan',
+                    subtitle: 'Panduan penggunaan & kontak',
+                    icon: Icons.help_outline,
+                    onTap: () => AppInfoDialogs.showHelpDialog(context),
+                  ),
+                  _buildMenuTile(
+                    title: 'Tentang Aplikasi',
+                    subtitle: 'Versi 1.0.0 • TugasKu',
+                    icon: Icons.info_outline,
+                    onTap: () => AppInfoDialogs.showAboutAppDialog(context),
+                  ),
+
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('Konfirmasi'),
+                            content: const Text(
+                              'Apakah Anda yakin ingin keluar dari aplikasi?',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(dialogContext),
+                                child: const Text('Batal'),
+                              ),
+                              FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: scheme.error,
+                                  foregroundColor: scheme.onError,
+                                ),
+                                onPressed: () async {
+                                  Navigator.pop(dialogContext);
+                                  await AuthService().logout();
+                                  if (!context.mounted) return;
+                                  Navigator.pushAndRemoveUntil(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const LoginScreen(),
+                                    ),
+                                    (route) => false,
+                                  );
+                                },
+                                child: const Text('Keluar'),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: scheme.errorContainer,
+                        foregroundColor: scheme.onErrorContainer,
+                        shape: const StadiumBorder(),
                       ),
-                    );
-                  },
-                ),
-              ],
+                      icon: const Icon(Icons.logout),
+                      label: const Text('KELUAR'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
-    ),
-  );
+        );
       },
     );
   }
@@ -628,42 +562,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppPalette.cardSurface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppPalette.subtleBorder),
-        boxShadow: AppPalette.cardShadow,
-      ),
+    final scheme = Theme.of(context).colorScheme;
+    return NeoCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.zero,
       child: SwitchListTile(
         value: value,
         onChanged: (val) {
           HapticFeedback.lightImpact();
           onChanged(val);
         },
-        activeThumbColor: AppPalette.electricBlue,
         title: Text(
           title,
           style: GoogleFonts.inter(
             fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
+            color: scheme.onSurface,
           ),
         ),
         subtitle: Text(
           subtitle,
           style: GoogleFonts.inter(
             fontSize: 13,
-            color: AppColors.textSecondary,
+            color: scheme.onSurfaceVariant,
           ),
         ),
         secondary: Container(
           padding: const EdgeInsets.all(9),
           decoration: BoxDecoration(
-            gradient: AppPalette.buttonGradient,
+            color: scheme.primaryContainer,
             borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(icon, color: Colors.white, size: 19),
+          child: Icon(icon, color: scheme.onPrimaryContainer, size: 20),
         ),
       ),
     );
@@ -675,49 +604,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TactileTap(
-        semanticLabel: title,
+    final scheme = Theme.of(context).colorScheme;
+    return NeoCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onTap: onTap,
-        child: Container(
+        title: Text(
+          title,
+          style: GoogleFonts.inter(
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurface,
+          ),
+        ),
+        subtitle: subtitle != null
+            ? Text(
+                subtitle,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  color: scheme.onSurfaceVariant,
+                ),
+              )
+            : null,
+        leading: Container(
+          padding: const EdgeInsets.all(9),
           decoration: BoxDecoration(
-            color: AppPalette.cardSurface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppPalette.subtleBorder),
-            boxShadow: AppPalette.cardShadow,
+            color: scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(11),
           ),
-          child: ListTile(
-            title: Text(
-              title,
-              style: GoogleFonts.inter(
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            subtitle: subtitle != null
-                ? Text(
-                    subtitle,
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                  )
-                : null,
-            leading: Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: AppPalette.indigo.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(icon, color: AppPalette.indigo, size: 20),
-            ),
-            trailing: Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 16,
-              color: AppColors.textSecondary,
-            ),
-          ),
+          child: Icon(icon, color: scheme.onPrimaryContainer, size: 20),
+        ),
+        trailing: Icon(
+          Icons.chevron_right,
+          size: 20,
+          color: scheme.onSurfaceVariant,
         ),
       ),
     );

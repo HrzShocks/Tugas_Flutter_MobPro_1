@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../utils/app_colors.dart';
 import '../../theme/theme_manager.dart';
 import '../../widgets/app_info_dialogs.dart';
 
@@ -12,60 +11,94 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pengaturan'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          tooltip: 'Kembali',
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         children: [
-          _buildSectionTitle('Tampilan'),
+          _buildSectionTitle(context, 'Tampilan'),
           ValueListenableBuilder<bool>(
             valueListenable: ThemeManager.isDarkMode,
             builder: (context, isDarkMode, _) {
-              return _buildSwitchTile(
-                title: 'Mode Gelap',
-                subtitle: 'Gunakan tema gelap',
-                icon: Icons.dark_mode_outlined,
-                value: isDarkMode,
-                onChanged: (val) {
-                  ThemeManager.toggle();
-                },
+              return Card(
+                elevation: 0,
+                margin: const EdgeInsets.only(bottom: 12),
+                color: scheme.surfaceContainerLow,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: SwitchListTile(
+                  value: isDarkMode,
+                  onChanged: (_) => ThemeManager.toggle(),
+                  title: Text(
+                    'Mode Gelap',
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Gunakan tema gelap',
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  secondary: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.dark_mode_outlined,
+                      color: scheme.onPrimaryContainer,
+                      size: 20,
+                    ),
+                  ),
+                ),
               );
-            }
+            },
           ),
-          const SizedBox(height: 24),
-          
-
-          
-          _buildSectionTitle('Akun & Lainnya'),
+          const SizedBox(height: 16),
+          _buildSectionTitle(context, 'Akun & Lainnya'),
           _buildListTile(
+            context,
             title: 'Bahasa',
             subtitle: 'Indonesia',
-            icon: Icons.language_rounded,
+            icon: Icons.language,
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Saat ini hanya mendukung Bahasa Indonesia')),
+                const SnackBar(
+                  content: Text('Saat ini hanya mendukung Bahasa Indonesia'),
+                  behavior: SnackBarBehavior.floating,
+                ),
               );
             },
           ),
           _buildListTile(
+            context,
             title: 'Bantuan',
             subtitle: 'Panduan penggunaan & kontak',
-            icon: Icons.help_outline_rounded,
+            icon: Icons.help_outline,
             onTap: () => AppInfoDialogs.showHelpDialog(context),
           ),
           _buildListTile(
+            context,
             title: 'Tentang Aplikasi',
             subtitle: 'Versi 1.0.0 • TugasKu',
-            icon: Icons.info_outline_rounded,
+            icon: Icons.info_outline,
             onTap: () => AppInfoDialogs.showAboutAppDialog(context),
           ),
         ],
@@ -73,102 +106,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionTitle(BuildContext context, String title) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 12, left: 4),
       child: Text(
         title,
         style: GoogleFonts.inter(
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
-          color: AppColors.primary,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: scheme.primary,
         ),
       ),
     );
   }
 
-  Widget _buildSwitchTile({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: SwitchListTile(
-        value: value,
-        onChanged: onChanged,
-        activeThumbColor: AppColors.primary,
-        title: Text(
-          title,
-          style: GoogleFonts.inter(
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: GoogleFonts.inter(
-            fontSize: 13,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        secondary: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, color: AppColors.primary, size: 20),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildListTile({
+  Widget _buildListTile(
+    BuildContext context, {
     required String title,
     required String subtitle,
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onTap: onTap,
         title: Text(
           title,
           style: GoogleFonts.inter(
             fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
+            color: scheme.onSurface,
           ),
         ),
         subtitle: Text(
           subtitle,
           style: GoogleFonts.inter(
             fontSize: 13,
-            color: AppColors.textSecondary,
+            color: scheme.onSurfaceVariant,
           ),
         ),
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: AppColors.primaryLight,
+            color: scheme.primaryContainer,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: AppColors.primary, size: 20),
+          child: Icon(icon, color: scheme.onPrimaryContainer, size: 20),
         ),
-        trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppColors.textLight),
+        trailing: Icon(
+          Icons.chevron_right,
+          color: scheme.onSurfaceVariant,
+        ),
       ),
     );
   }

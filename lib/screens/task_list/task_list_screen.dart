@@ -7,13 +7,11 @@ import '../../models/task_model.dart';
 import '../../services/mapel_service.dart';
 import '../../services/submission_service.dart';
 import '../../services/task_service.dart';
-import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
 import '../../widgets/app_empty_state.dart';
 import '../../widgets/notification_bell_button.dart';
 import '../../widgets/responsive_container.dart';
 import '../../widgets/shimmer_skeleton.dart';
-import '../../widgets/tactile_tap.dart';
 import '../../widgets/task_card.dart';
 import '../task_form/task_form_screen.dart';
 
@@ -108,53 +106,32 @@ class _TaskListScreenState extends State<TaskListScreen> {
         .length;
     final activeCount = allTasks.length - finishedCount;
 
+    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: 44,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
+        physics: const ClampingScrollPhysics(),
         itemCount: filters.length + 1,
-        separatorBuilder: (context, index) => const SizedBox(width: 10),
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           if (index == filters.length) {
             final isDeadline = _sortMode == 'Deadline';
-            return TactileTap(
-              semanticLabel: 'Urutkan berdasarkan $_sortMode',
-              onTap: () {
+            return ActionChip(
+              avatar: Icon(Icons.swap_vert, size: 18, color: scheme.primary),
+              label: Text(
+                _sortMode,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: () {
                 setState(() {
                   _sortMode = isDeadline ? 'Judul' : 'Deadline';
                 });
               },
-              child: Container(
-                alignment: Alignment.center,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                decoration: BoxDecoration(
-                  color: AppPalette.cardSurfaceAlt,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppPalette.subtleBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.swap_vert_rounded,
-                      size: 16,
-                      color: AppPalette.indigo,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      _sortMode,
-                      style: GoogleFonts.inter(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             );
           }
 
@@ -164,45 +141,16 @@ class _TaskListScreenState extends State<TaskListScreen> {
               ? allTasks.length
               : (filter == 'Selesai' ? finishedCount : activeCount);
 
-          Gradient activeGradient = AppPalette.buttonGradient;
-          Color glowColor = AppPalette.indigo;
-          if (filter == 'Selesai') {
-            activeGradient = AppPalette.emeraldGradient;
-            glowColor = AppPalette.emerald;
-          } else if (filter == 'Belum' || filter == 'Berjalan') {
-            activeGradient = AppPalette.amberGradient;
-            glowColor = AppPalette.amber;
-          }
-
-          return TactileTap(
-            semanticLabel: 'Filter $filter ($count)',
-            onTap: () => setState(() => _selectedFilter = filter),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-              decoration: BoxDecoration(
-                gradient: isSelected ? activeGradient : null,
-                color: isSelected ? null : AppPalette.cardSurface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isSelected
-                      ? Colors.transparent
-                      : AppPalette.subtleBorder,
-                ),
-                boxShadow:
-                    isSelected ? AppPalette.glowShadow(glowColor) : null,
-              ),
-              child: Text(
-                '$filter ($count)',
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? Colors.white : AppColors.textSecondary,
-                ),
+          return FilterChip(
+            selected: isSelected,
+            label: Text(
+              '$filter ($count)',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
+            onSelected: (_) => setState(() => _selectedFilter = filter),
           );
         },
       ),
@@ -212,151 +160,115 @@ class _TaskListScreenState extends State<TaskListScreen> {
   @override
   Widget build(BuildContext context) {
     final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
+      backgroundColor: scheme.surface,
       floatingActionButton: _isSiswa
           ? null
-          : Padding(
-              padding: const EdgeInsets.only(bottom: 100.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: AppPalette.buttonGradient,
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: AppPalette.glowShadow(AppPalette.indigo),
-                ),
-                child: FloatingActionButton.extended(
-                  heroTag: 'fab_buat_tugas',
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const TaskFormScreen(),
-                      ),
-                    );
-                  },
-                  backgroundColor: Colors.transparent,
-                  elevation: 0,
-                  highlightElevation: 0,
-                  icon: const Icon(Icons.add_rounded, color: Colors.white),
-                  label: Text(
-                    'BUAT TUGAS',
-                    style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+          : FloatingActionButton.extended(
+              heroTag: 'fab_buat_tugas',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const TaskFormScreen(),
                   ),
+                );
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Buat Tugas'),
+            ),
+      body: SafeArea(
+        bottom: false,
+        child: ResponsiveContainer(
+          maxWidth: 760,
+          child: Column(
+            children: [
+              // Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Daftar Tugas',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _isSiswa
+                                ? 'Temukan dan kumpulkan semua tugasmu'
+                                : 'Pantau dan nilai seluruh tugas siswa',
+                            style: GoogleFonts.inter(
+                              fontSize: 13.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    NotificationBellButton(role: widget.role),
+                  ],
                 ),
               ),
-            ),
-      body: AppPalette.buildAuroraBackground(
-        child: SafeArea(
-          bottom: false,
-          child: ResponsiveContainer(
-            maxWidth: 760,
-            child: Column(
-              children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Daftar Tugas',
-                              style: GoogleFonts.outfit(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _isSiswa
-                                  ? 'Temukan dan kumpulkan semua tugasmu'
-                                  : 'Pantau dan nilai seluruh tugas siswa',
-                              style: GoogleFonts.inter(
-                                fontSize: 14,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      NotificationBellButton(role: widget.role),
-                    ],
-                  ),
-                ),
 
-                // Search Bar
-                Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: AppPalette.cardSurface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppPalette.subtleBorder),
-                      boxShadow: AppPalette.cardShadow,
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (value) {
-                        setState(() {
-                          _searchQuery = value;
-                        });
-                      },
-                      style: GoogleFonts.inter(color: AppColors.textPrimary),
-                      decoration: InputDecoration(
-                        hintText: 'Cari judul tugas, mapel, kelas...',
-                        hintStyle:
-                            GoogleFonts.inter(color: AppColors.textSecondary),
-                        border: InputBorder.none,
-                        icon: const Icon(Icons.search_rounded,
-                            color: AppPalette.indigo),
-                        suffixIcon: _searchQuery.isNotEmpty
-                            ? IconButton(
-                                tooltip: 'Hapus pencarian',
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  size: 18,
-                                  color: AppColors.textSecondary,
-                                ),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() {
-                                    _searchQuery = '';
-                                  });
-                                },
-                              )
-                            : null,
-                      ),
-                    ),
+              // Search Bar M3
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                child: SearchBar(
+                  controller: _searchController,
+                  elevation: const WidgetStatePropertyAll(0),
+                  backgroundColor: WidgetStatePropertyAll(
+                    scheme.surfaceContainerHigh,
                   ),
-                ),
-
-                // Task List + Filter Pills
-                Expanded(
-                  child: currentUid.isEmpty
-                      ? _buildEmptyWrapper(
-                          const AppEmptyState(
-                            icon: Icons.lock_clock_rounded,
-                            title: 'Sesi Tidak Ditemukan',
-                            subtitle:
-                                'Silakan login kembali untuk melihat daftar tugas Anda.',
+                  hintText: 'Cari judul tugas, mapel, kelas...',
+                  leading: const Icon(Icons.search),
+                  trailing: _searchQuery.isNotEmpty
+                      ? [
+                          IconButton(
+                            tooltip: 'Hapus pencarian',
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
                           ),
-                        )
-                      : (_isSiswa
-                          ? _buildSiswaTaskList(currentUid)
-                          : _buildGuruTaskList(currentUid)),
+                        ]
+                      : null,
+                  onChanged: (value) {
+                    setState(() => _searchQuery = value);
+                  },
                 ),
-              ],
-            ),
+              ),
+
+              // Task List + Filter Chips
+              Expanded(
+                child: currentUid.isEmpty
+                    ? _buildEmptyWrapper(
+                        const AppEmptyState(
+                          icon: Icons.lock_outline,
+                          title: 'Sesi Tidak Ditemukan',
+                          subtitle:
+                              'Silakan login kembali untuk melihat daftar tugas Anda.',
+                        ),
+                      )
+                    : (_isSiswa
+                        ? _buildSiswaTaskList(currentUid)
+                        : _buildGuruTaskList(currentUid)),
+              ),
+            ],
           ),
         ),
       ),
@@ -374,7 +286,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
         if (snapshot.hasError) {
           return _buildEmptyWrapper(
             const AppEmptyState(
-              icon: Icons.cloud_off_rounded,
+              icon: Icons.cloud_off_outlined,
               title: 'Gagal Memuat Tugas',
               subtitle: 'Periksa koneksi internet Anda lalu coba lagi.',
               iconGradient: AppPalette.roseGradient,
@@ -391,14 +303,14 @@ class _TaskListScreenState extends State<TaskListScreen> {
         return Column(
           children: [
             _buildFilterRow(allTasks),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Expanded(
               child: filteredTasks.isEmpty
                   ? _buildEmptyWrapper(
                       AppEmptyState(
                         icon: isFiltered
-                            ? Icons.search_off_rounded
-                            : Icons.assignment_turned_in_rounded,
+                            ? Icons.search_off
+                            : Icons.assignment_turned_in_outlined,
                         title: isFiltered
                             ? 'Tugas Tidak Ditemukan'
                             : 'Belum Ada Tugas',
@@ -407,9 +319,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
                             : 'Tambahkan tugas pertama agar siswa di kelas Anda dapat mulai mengerjakan.',
                         actionLabel:
                             isFiltered ? 'Reset Filter' : 'Buat Tugas Baru',
-                        actionIcon: isFiltered
-                            ? Icons.refresh_rounded
-                            : Icons.add_rounded,
+                        actionIcon: isFiltered ? Icons.refresh : Icons.add,
                         onAction: isFiltered
                             ? _resetFilters
                             : () {
@@ -424,8 +334,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
                       ),
                     )
                   : ListView.builder(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(24, 4, 24, 120),
+                      physics: const ClampingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(24, 4, 24, 88),
                       itemCount: filteredTasks.length,
                       itemBuilder: (context, index) {
                         return TaskCard(
@@ -452,7 +362,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
         if (mapelSnap.hasError) {
           return _buildEmptyWrapper(
             const AppEmptyState(
-              icon: Icons.cloud_off_rounded,
+              icon: Icons.cloud_off_outlined,
               title: 'Gagal Memuat Kelas',
               subtitle: 'Periksa koneksi internet Anda lalu coba lagi.',
               iconGradient: AppPalette.roseGradient,
@@ -465,7 +375,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
         if (mapelList.isEmpty) {
           return _buildEmptyWrapper(
             const AppEmptyState(
-              icon: Icons.vpn_key_rounded,
+              icon: Icons.key_outlined,
               title: 'Belum Bergabung ke Kelas',
               subtitle:
                   'Gabung kelas terlebih dahulu di menu Pelajaran agar tugas dari guru muncul di sini.',
@@ -487,7 +397,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
             if (tugasSnap.hasError) {
               return _buildEmptyWrapper(
                 const AppEmptyState(
-                  icon: Icons.cloud_off_rounded,
+                  icon: Icons.cloud_off_outlined,
                   title: 'Gagal Memuat Tugas',
                   subtitle: 'Periksa koneksi internet Anda lalu coba lagi.',
                   iconGradient: AppPalette.roseGradient,
@@ -543,8 +453,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
                           ? _buildEmptyWrapper(
                               AppEmptyState(
                                 icon: isFiltered
-                                    ? Icons.search_off_rounded
-                                    : Icons.assignment_turned_in_rounded,
+                                    ? Icons.search_off
+                                    : Icons.assignment_turned_in_outlined,
                                 title: isFiltered
                                     ? 'Tugas Tidak Ditemukan'
                                     : 'Belum Ada Tugas di Kelas',
@@ -552,15 +462,13 @@ class _TaskListScreenState extends State<TaskListScreen> {
                                     ? 'Coba pilih filter lain atau reset pencarian.'
                                     : 'Semua tugas dari kelas yang kamu ikuti akan tampil otomatis di sini.',
                                 actionLabel: isFiltered ? 'Reset Filter' : null,
-                                actionIcon:
-                                    isFiltered ? Icons.refresh_rounded : null,
+                                actionIcon: isFiltered ? Icons.refresh : null,
                                 onAction: isFiltered ? _resetFilters : null,
                               ),
                             )
                           : ListView.builder(
-                              physics: const BouncingScrollPhysics(),
-                              padding:
-                                  const EdgeInsets.fromLTRB(24, 4, 24, 120),
+                              physics: const ClampingScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
                               itemCount: filteredTasks.length,
                               itemBuilder: (context, index) {
                                 return TaskCard(
@@ -582,8 +490,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
 
   Widget _buildEmptyWrapper(Widget child) {
     return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+      physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
       child: child,
     );
   }

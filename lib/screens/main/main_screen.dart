@@ -76,27 +76,27 @@ class _MainScreenState extends State<MainScreen> {
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
+              selectedIcon: Icon(Icons.home),
               label: 'Beranda',
             ),
             NavigationDestination(
               icon: Icon(Icons.assignment_outlined),
-              selectedIcon: Icon(Icons.assignment_rounded),
+              selectedIcon: Icon(Icons.assignment),
               label: 'Tugas',
             ),
             NavigationDestination(
-              icon: Icon(Icons.menu_book_outlined),
-              selectedIcon: Icon(Icons.menu_book_rounded),
+              icon: Icon(Icons.book_outlined),
+              selectedIcon: Icon(Icons.book),
               label: 'Pelajaran',
             ),
             NavigationDestination(
-              icon: Icon(Icons.history_toggle_off_rounded),
-              selectedIcon: Icon(Icons.history_rounded),
+              icon: Icon(Icons.history_outlined),
+              selectedIcon: Icon(Icons.history),
               label: 'Riwayat',
             ),
             NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded),
-              selectedIcon: Icon(Icons.person_rounded),
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
               label: 'Profil',
             ),
           ],

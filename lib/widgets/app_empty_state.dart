@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../utils/app_colors.dart';
 import '../utils/app_palette.dart';
 import 'neo_card.dart';
-import 'tactile_tap.dart';
 
-/// Komponen empty state seragam bertema Ocean Aurora dengan tombol aksi opsional.
+/// Komponen empty state Material 3 dengan container tonal dan tombol aksi opsional.
 class AppEmptyState extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -30,36 +28,39 @@ class AppEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeGradient = iconGradient ?? AppPalette.buttonGradient;
-    final activeGlow = glowColor ?? AppPalette.indigo;
+    final scheme = Theme.of(context).colorScheme;
+    final isErrorTone = glowColor == AppPalette.rose;
+    final containerBg =
+        isErrorTone ? scheme.errorContainer : scheme.primaryContainer;
+    final containerFg =
+        isErrorTone ? scheme.onErrorContainer : scheme.onPrimaryContainer;
 
     return NeoCard(
-      accentColor: activeGlow,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            width: 56,
+            height: 56,
             decoration: BoxDecoration(
-              gradient: activeGradient,
-              shape: BoxShape.circle,
-              boxShadow: AppPalette.glowShadow(activeGlow),
+              color: containerBg,
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(
               icon,
-              size: 32,
-              color: Colors.white,
+              size: 28,
+              color: containerFg,
             ),
           ),
           const SizedBox(height: 16),
           Text(
             title,
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurface,
             ),
           ),
           const SizedBox(height: 6),
@@ -67,46 +68,19 @@ class AppEmptyState extends StatelessWidget {
             subtitle,
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
-              fontSize: 13,
+              fontSize: 13.5,
               height: 1.45,
-              color: AppColors.textSecondary,
+              color: scheme.onSurfaceVariant,
             ),
           ),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: 20),
-            TactileTap(
-              onTap: onAction,
-              semanticLabel: actionLabel,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 11,
-                ),
-                decoration: BoxDecoration(
-                  gradient: activeGradient,
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: AppPalette.glowShadow(activeGlow),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (actionIcon != null) ...[
-                      Icon(actionIcon, size: 18, color: Colors.white),
-                      const SizedBox(width: 8),
-                    ],
-                    Text(
-                      actionLabel!,
-                      style: GoogleFonts.outfit(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.4,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            FilledButton.tonalIcon(
+              onPressed: onAction,
+              icon: actionIcon != null
+                  ? Icon(actionIcon, size: 18)
+                  : const SizedBox.shrink(),
+              label: Text(actionLabel!),
             ),
           ],
         ],

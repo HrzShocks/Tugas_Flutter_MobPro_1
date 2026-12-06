@@ -61,7 +61,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                      tooltip: 'Kembali',
+                      icon: const Icon(Icons.arrow_back),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ),
@@ -88,45 +89,42 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   const SizedBox(height: 40),
                   
                   // Form Card
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
+                  Card(
+                    elevation: 0,
+                    margin: EdgeInsets.zero,
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
+                    shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(24),
-                      boxShadow:  [
-                        BoxShadow(
-                          color: AppColors.shadowColor,
-                          blurRadius: 24,
-                          offset: Offset(0, 12),
-                        ),
-                      ],
                     ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        children: [
-                          CustomTextField(
-                            label: 'Email',
-                            hint: 'Masukkan email Anda',
-                            icon: Icons.email_outlined,
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Email tidak boleh kosong';
-                              }
-                              if (!value.contains('@')) {
-                                return 'Masukkan email yang valid';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 32),
-                          PrimaryButton(
-                            text: 'KIRIM TAUTAN',
-                            onPressed: _submit,
-                          ),
-                        ],
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          children: [
+                            CustomTextField(
+                              label: 'Email',
+                              hint: 'Masukkan email Anda',
+                              icon: Icons.email_outlined,
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Email tidak boleh kosong';
+                                }
+                                if (!value.contains('@')) {
+                                  return 'Masukkan email yang valid';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 32),
+                            PrimaryButton(
+                              text: 'KIRIM TAUTAN',
+                              onPressed: _submit,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

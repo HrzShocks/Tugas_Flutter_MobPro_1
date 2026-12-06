@@ -253,7 +253,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
         title: Text(widget.taskToEdit != null ? 'Edit Tugas' : 'Tambah Tugas'),
         leading: IconButton(
           tooltip: 'Kembali',
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -305,50 +305,69 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                   final currentDropdownValue =
                       hasValidSelection ? _selectedSubjectCode : null;
 
-                  return Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButtonFormField<String>(
-                        isExpanded: true,
-                        initialValue: currentDropdownValue,
-                        hint: Text(
-                          snapshot.connectionState == ConnectionState.waiting
-                              ? 'Memuat mata pelajaran...'
-                              : (_teacherSubjects.isEmpty
-                                  ? 'Belum ada kelas (buat di menu Pelajaran)'
-                                  : 'Pilih Mata Pelajaran'),
-                          style: GoogleFonts.inter(
-                              color: AppColors.textLight, fontSize: 15),
-                        ),
-                        icon: Icon(Icons.keyboard_arrow_down_rounded,
-                            color: AppColors.textSecondary),
-                        decoration: const InputDecoration(
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                        items: _teacherSubjects.map((subject) {
-                          return DropdownMenuItem(
-                            value: subject.kodeMapel,
-                            child: Text(
-                              '${subject.namaMapel} - ${subject.kelas}',
-                              style: GoogleFonts.inter(
-                                  fontSize: 15, color: AppColors.textPrimary),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (val) {
-                          setState(() {
-                            _selectedSubjectCode = val;
-                          });
-                        },
+                  return DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    initialValue: currentDropdownValue,
+                    hint: Text(
+                      snapshot.connectionState == ConnectionState.waiting
+                          ? 'Memuat mata pelajaran...'
+                          : (_teacherSubjects.isEmpty
+                              ? 'Belum ada kelas (buat di menu Pelajaran)'
+                              : 'Pilih Mata Pelajaran'),
+                      style: GoogleFonts.inter(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 15,
                       ),
                     ),
+                    icon: Icon(
+                      Icons.keyboard_arrow_down,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor:
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    items: _teacherSubjects.map((subject) {
+                      return DropdownMenuItem(
+                        value: subject.kodeMapel,
+                        child: Text(
+                          '${subject.namaMapel} - ${subject.kelas}',
+                          style: GoogleFonts.inter(
+                            fontSize: 15,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      setState(() {
+                        _selectedSubjectCode = val;
+                      });
+                    },
                   );
                 },
               ),
@@ -421,7 +440,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                     controller: _deadlineController,
                     label: 'Tenggat Waktu',
                     hint: 'Pilih Tanggal',
-                    icon: Icons.calendar_today_rounded,
+                    icon: Icons.calendar_today_outlined,
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
                         return 'Tenggat waktu tidak boleh kosong';
@@ -437,7 +456,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                 text: widget.taskToEdit != null
                     ? 'SIMPAN PERUBAHAN'
                     : 'SIMPAN TUGAS',
-                icon: Icons.save_rounded,
+                icon: Icons.save_outlined,
                 isLoading: _isLoading,
                 loadingText: 'MENYIMPAN...',
                 onPressed: _handleSave,

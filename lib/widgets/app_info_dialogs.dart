@@ -1,36 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../utils/app_colors.dart';
-import '../utils/app_palette.dart';
 
 class AppInfoDialogs {
   static void showHelpDialog(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                gradient: AppPalette.primaryGradient,
+                color: scheme.primaryContainer,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
-                Icons.help_outline_rounded,
-                color: Colors.white,
+              child: Icon(
+                Icons.help_outline,
+                color: scheme.onPrimaryContainer,
                 size: 20,
               ),
             ),
             const SizedBox(width: 12),
             Text(
               'Pusat Bantuan',
-              style: GoogleFonts.outfit(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.bold,
+              style: GoogleFonts.plusJakartaSans(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w700,
                 fontSize: 20,
               ),
             ),
@@ -42,21 +41,24 @@ class AppInfoDialogs {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHelpItem(
-                icon: Icons.school_rounded,
+                context,
+                icon: Icons.school_outlined,
                 title: 'Panduan Siswa',
                 description:
                     'Buka menu Pelajaran lalu tekan Gabung Kelas memakai kode dari guru. Buka tugas untuk mengumpulkan tautan/catatan dan memantau nilai.',
               ),
               const SizedBox(height: 12),
               _buildHelpItem(
-                icon: Icons.workspace_premium_rounded,
+                context,
+                icon: Icons.badge_outlined,
                 title: 'Panduan Guru',
                 description:
                     'Buat kelas di menu Pelajaran, bagikan kode kelas ke siswa, tambah tugas, lalu nilai pengumpulan (0–100) & ekspor rekap nilai CSV.',
               ),
               const SizedBox(height: 12),
               _buildHelpItem(
-                icon: Icons.notifications_active_rounded,
+                context,
+                icon: Icons.notifications_outlined,
                 title: 'Notifikasi & Akun',
                 description:
                     'Pastikan koneksi internet aktif agar pembaruan tugas, diskusi, dan nilai tersinkronisasi otomatis secara real-time.',
@@ -65,16 +67,15 @@ class AppInfoDialogs {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppPalette.cardSurfaceAlt,
+                  color: scheme.surfaceContainer,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppPalette.subtleBorder),
                 ),
                 child: Row(
                   children: [
                     Icon(
-                      Icons.email_outlined,
+                      Icons.mail_outline,
                       size: 18,
-                      color: AppPalette.oceanBright,
+                      color: scheme.primary,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -86,7 +87,7 @@ class AppInfoDialogs {
                             style: GoogleFonts.inter(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary,
+                              color: scheme.onSurfaceVariant,
                             ),
                           ),
                           Text(
@@ -94,7 +95,7 @@ class AppInfoDialogs {
                             style: GoogleFonts.inter(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
+                              color: scheme.onSurface,
                             ),
                           ),
                         ],
@@ -103,9 +104,9 @@ class AppInfoDialogs {
                     IconButton(
                       tooltip: 'Salin Email',
                       icon: Icon(
-                        Icons.copy_rounded,
+                        Icons.content_copy,
                         size: 18,
-                        color: AppPalette.oceanBright,
+                        color: scheme.primary,
                       ),
                       onPressed: () {
                         Clipboard.setData(
@@ -114,9 +115,8 @@ class AppInfoDialogs {
                           ),
                         );
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Text('Email disalin ke clipboard'),
-                            backgroundColor: AppColors.statusSelesai,
+                          const SnackBar(
+                            content: Text('Email disalin ke clipboard'),
                             behavior: SnackBarBehavior.floating,
                           ),
                         );
@@ -131,13 +131,7 @@ class AppInfoDialogs {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(
-              'TUTUP',
-              style: GoogleFonts.outfit(
-                color: AppPalette.oceanBright,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            child: const Text('Tutup'),
           ),
         ],
       ),
@@ -145,11 +139,12 @@ class AppInfoDialogs {
   }
 
   static void showAboutAppDialog(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -158,9 +153,8 @@ class AppInfoDialogs {
               width: 68,
               height: 68,
               decoration: BoxDecoration(
-                gradient: AppPalette.primaryGradient,
+                color: scheme.primaryContainer,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: AppPalette.glowShadow(AppPalette.oceanBright),
               ),
               padding: const EdgeInsets.all(10),
               child: ClipRRect(
@@ -177,22 +171,22 @@ class AppInfoDialogs {
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: scheme.onSurface,
               ),
             ),
             const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(
-                color: AppPalette.oceanBright.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(999),
+                color: scheme.secondaryContainer,
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 'Versi 1.0.0',
                 style: GoogleFonts.inter(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: AppPalette.oceanBright,
+                  color: scheme.onSecondaryContainer,
                 ),
               ),
             ),
@@ -202,7 +196,7 @@ class AppInfoDialogs {
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: scheme.onSurfaceVariant,
                 height: 1.5,
               ),
             ),
@@ -211,18 +205,21 @@ class AppInfoDialogs {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppPalette.cardSurfaceAlt,
+                color: scheme.surfaceContainer,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppPalette.subtleBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildMetaRow('Pengembang', 'Kelompok 7'),
+                  _buildMetaRow(context, 'Pengembang', 'Kelompok 7'),
                   const SizedBox(height: 6),
-                  _buildMetaRow('Mata Kuliah', 'Mobile Programming II'),
+                  _buildMetaRow(
+                    context,
+                    'Mata Kuliah',
+                    'Mobile Programming II',
+                  ),
                   const SizedBox(height: 6),
-                  _buildMetaRow('Institusi', 'Universitas BSI'),
+                  _buildMetaRow(context, 'Institusi', 'Universitas BSI'),
                 ],
               ),
             ),
@@ -231,7 +228,7 @@ class AppInfoDialogs {
               '© 2026 TugasKu • Universitas BSI',
               style: GoogleFonts.inter(
                 fontSize: 11,
-                color: AppColors.textSecondary,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -246,38 +243,28 @@ class AppInfoDialogs {
                 applicationVersion: '1.0.0',
               );
             },
-            child: Text(
-              'LISENSI',
-              style: GoogleFonts.outfit(
-                color: AppColors.textSecondary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            child: const Text('Lisensi'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(
-              'TUTUP',
-              style: GoogleFonts.outfit(
-                color: AppPalette.oceanBright,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            child: const Text('Tutup'),
           ),
         ],
       ),
     );
   }
 
-  static Widget _buildHelpItem({
+  static Widget _buildHelpItem(
+    BuildContext context, {
     required IconData icon,
     required String title,
     required String description,
   }) {
+    final scheme = Theme.of(context).colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: AppPalette.oceanBright),
+        Icon(icon, size: 18, color: scheme.primary),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -288,7 +275,7 @@ class AppInfoDialogs {
                 style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: scheme.onSurface,
                 ),
               ),
               const SizedBox(height: 2),
@@ -296,7 +283,7 @@ class AppInfoDialogs {
                 description,
                 style: GoogleFonts.inter(
                   fontSize: 12.5,
-                  color: AppColors.textSecondary,
+                  color: scheme.onSurfaceVariant,
                   height: 1.45,
                 ),
               ),
@@ -307,7 +294,12 @@ class AppInfoDialogs {
     );
   }
 
-  static Widget _buildMetaRow(String label, String value) {
+  static Widget _buildMetaRow(
+    BuildContext context,
+    String label,
+    String value,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -315,7 +307,7 @@ class AppInfoDialogs {
           label,
           style: GoogleFonts.inter(
             fontSize: 12,
-            color: AppColors.textSecondary,
+            color: scheme.onSurfaceVariant,
           ),
         ),
         Flexible(
@@ -325,7 +317,7 @@ class AppInfoDialogs {
             style: GoogleFonts.inter(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+              color: scheme.onSurface,
             ),
           ),
         ),

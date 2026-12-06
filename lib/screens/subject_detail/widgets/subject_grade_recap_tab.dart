@@ -82,7 +82,7 @@ class SubjectGradeRecapTab extends StatelessWidget {
       return const SingleChildScrollView(
         padding: EdgeInsets.all(24),
         child: AppEmptyState(
-          icon: Icons.bar_chart_rounded,
+          icon: Icons.bar_chart_outlined,
           title: 'Belum Ada Data Nilai',
           subtitle:
               'Rekap nilai dan progres akan muncul otomatis setelah ada tugas di mata pelajaran ini.',
@@ -134,7 +134,7 @@ class SubjectGradeRecapTab extends StatelessWidget {
                     ),
                   ),
                   if (!isSiswa && relevantSubmissions.isNotEmpty)
-                    TextButton.icon(
+                    FilledButton.tonalIcon(
                       onPressed: () {
                         final csv = GradeRecapCalculator.buildCsvReport(
                           namaMapel: namaMapel,
@@ -152,11 +152,8 @@ class SubjectGradeRecapTab extends StatelessWidget {
                           ),
                         );
                       },
-                      icon: const Icon(Icons.copy_all_rounded, size: 16),
+                      icon: const Icon(Icons.content_copy, size: 16),
                       label: const Text('Salin CSV'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.primary,
-                      ),
                     ),
                 ],
               ),
@@ -278,7 +275,7 @@ class SubjectGradeRecapTab extends StatelessWidget {
           Row(
             children: [
               Icon(
-                Icons.bar_chart_rounded,
+                Icons.bar_chart_outlined,
                 size: 18,
                 color: AppColors.primary,
               ),

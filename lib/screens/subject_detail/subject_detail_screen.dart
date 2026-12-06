@@ -63,51 +63,38 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
   }
 
   Future<void> _confirmDeleteSubject(MapelModel subject) async {
+    final colorScheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: colorScheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         title: Text(
           'Hapus Mata Pelajaran?',
           style: GoogleFonts.outfit(
             fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
+            color: colorScheme.onSurface,
           ),
         ),
         content: Text(
           'Mata pelajaran "${subject.namaMapel}" (${subject.kelas}) akan dihapus dari daftar kelas Anda. Tindakan ini tidak dapat dibatalkan.',
           style: GoogleFonts.inter(
             fontSize: 14,
-            color: AppColors.textSecondary,
+            color: colorScheme.onSurfaceVariant,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              'BATAL',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textSecondary,
-              ),
-            ),
+            child: const Text('BATAL'),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusBelum,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
             ),
-            child: Text(
-              'HAPUS',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
+            child: const Text('HAPUS'),
           ),
         ],
       ),
@@ -130,51 +117,38 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
   }
 
   Future<void> _confirmLeaveClass(MapelModel subject, String siswaId) async {
+    final colorScheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: colorScheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         title: Text(
           'Keluar dari Kelas?',
           style: GoogleFonts.outfit(
             fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
+            color: colorScheme.onSurface,
           ),
         ),
         content: Text(
           'Anda akan keluar dari kelas "${subject.namaMapel}" (${subject.kelas}). Anda tetap bisa bergabung kembali nanti memakai kode kelas.',
           style: GoogleFonts.inter(
             fontSize: 14,
-            color: AppColors.textSecondary,
+            color: colorScheme.onSurfaceVariant,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              'BATAL',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textSecondary,
-              ),
-            ),
+            child: const Text('BATAL'),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusBelum,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
             ),
-            child: Text(
-              'KELUAR',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
+            child: const Text('KELUAR'),
           ),
         ],
       ),
@@ -213,7 +187,8 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
           appBar: AppBar(
             title: const Text('Detail Mata Pelajaran'),
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+              tooltip: 'Kembali',
+              icon: const Icon(Icons.arrow_back),
               onPressed: () => Navigator.pop(context),
             ),
             actions: [
@@ -234,8 +209,8 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                 IconButton(
                   tooltip: 'Hapus Mata Pelajaran',
                   icon: Icon(
-                    Icons.delete_outline_rounded,
-                    color: AppColors.statusBelum,
+                    Icons.delete_outline,
+                    color: Theme.of(context).colorScheme.error,
                   ),
                   onPressed: () => _confirmDeleteSubject(liveSubject),
                 ),
@@ -243,8 +218,8 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                 IconButton(
                   tooltip: 'Keluar dari Kelas',
                   icon: Icon(
-                    Icons.logout_rounded,
-                    color: AppColors.statusBelum,
+                    Icons.logout,
+                    color: Theme.of(context).colorScheme.error,
                   ),
                   onPressed: () => _confirmLeaveClass(liveSubject, currentUid),
                 ),
@@ -299,31 +274,33 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
 
                   return Column(
                     children: [
-                      // Header Mata Pelajaran
+                      // Header Mata Pelajaran M3
                       Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          border: Border(
-                            bottom:
-                                BorderSide(color: AppColors.border, width: 1),
-                          ),
-                        ),
+                        padding: const EdgeInsets.all(20),
+                        color: Theme.of(context).colorScheme.surfaceContainerLow,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.all(12),
+                                  width: 48,
+                                  height: 48,
                                   decoration: BoxDecoration(
-                                    color: AppColors.primary,
-                                    borderRadius: BorderRadius.circular(12),
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer,
+                                    borderRadius: BorderRadius.circular(14),
                                   ),
-                                  child: const Icon(Icons.class_rounded,
-                                      color: Colors.white, size: 28),
+                                  child: Icon(
+                                    Icons.menu_book_outlined,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer,
+                                    size: 24,
+                                  ),
                                 ),
-                                const SizedBox(width: 16),
+                                const SizedBox(width: 14),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -331,42 +308,56 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                     children: [
                                       Text(
                                         liveSubject.namaMapel,
-                                        style: GoogleFonts.outfit(
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.textPrimary,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w800,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
                                         ),
                                       ),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: 3),
                                       Text(
                                         'Guru: ${liveSubject.namaGuru}',
                                         style: GoogleFonts.inter(
-                                          fontSize: 14,
-                                          color: AppColors.textSecondary,
+                                          fontSize: 13.5,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
                                         ),
                                       ),
                                       const SizedBox(height: 4),
                                       Row(
                                         children: [
-                                          Icon(Icons.meeting_room_rounded,
-                                              size: 14,
-                                              color: AppColors.primary),
+                                          Icon(
+                                            Icons.meeting_room_outlined,
+                                            size: 14,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary,
+                                          ),
                                           const SizedBox(width: 4),
                                           Text(
                                             'Kelas: ${liveSubject.kelas}',
                                             style: GoogleFonts.inter(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
-                                              color: AppColors.primary,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .primary,
                                             ),
                                           ),
                                           if (!_isSiswa &&
                                               liveSubject.jurusan
                                                   .isNotEmpty) ...[
                                             const SizedBox(width: 12),
-                                            Icon(Icons.school_rounded,
-                                                size: 14,
-                                                color: AppColors.textSecondary),
+                                            Icon(
+                                              Icons.school_outlined,
+                                              size: 14,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
                                             const SizedBox(width: 4),
                                             Flexible(
                                               child: Text(
@@ -374,8 +365,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                                 overflow: TextOverflow.ellipsis,
                                                 style: GoogleFonts.inter(
                                                   fontSize: 13,
-                                                  color:
-                                                      AppColors.textSecondary,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
                                                 ),
                                               ),
                                             ),
@@ -388,16 +380,15 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                               ],
                             ),
                             if (!_isSiswa) ...[
-                              const SizedBox(height: 20),
+                              const SizedBox(height: 16),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 12),
+                                    horizontal: 14, vertical: 10),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primaryLight
-                                      .withValues(alpha: 0.3),
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .secondaryContainer,
                                   borderRadius: BorderRadius.circular(12),
-                                  border:
-                                      Border.all(color: AppColors.primaryLight),
                                 ),
                                 child: Row(
                                   mainAxisAlignment:
@@ -410,24 +401,33 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                         Text(
                                           'Kode Kelas (Bagikan ke Siswa)',
                                           style: GoogleFonts.inter(
-                                            fontSize: 12,
-                                            color: AppColors.textSecondary,
+                                            fontSize: 11.5,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSecondaryContainer,
                                           ),
                                         ),
                                         Text(
                                           liveSubject.kodeMapel,
-                                          style: GoogleFonts.outfit(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
-                                            color: AppColors.primary,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w800,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSecondaryContainer,
                                             letterSpacing: 1.5,
                                           ),
                                         ),
                                       ],
                                     ),
                                     IconButton(
-                                      icon: Icon(Icons.copy_rounded,
-                                          color: AppColors.primary),
+                                      tooltip: 'Salin Kode',
+                                      icon: Icon(
+                                        Icons.content_copy,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSecondaryContainer,
+                                      ),
                                       onPressed: () {
                                         Clipboard.setData(ClipboardData(
                                             text: liveSubject.kodeMapel));
@@ -452,7 +452,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                       ),
 
                       if (!_isSiswa) ...[
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 24),
                           child: Row(
@@ -461,7 +461,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                 child: _buildStatCard(
                                   'Siswa',
                                   '${siswaIds.length}',
-                                  Icons.people_alt_rounded,
+                                  Icons.people_outline,
                                   AppColors.primary,
                                 ),
                               ),
@@ -470,7 +470,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                 child: _buildStatCard(
                                   'Terkumpul',
                                   '${subList.length}',
-                                  Icons.check_circle_rounded,
+                                  Icons.check_circle_outline,
                                   AppColors.statusSelesai,
                                 ),
                               ),
@@ -479,14 +479,14 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
                                 child: _buildStatCard(
                                   'Total Tugas',
                                   '${subjectTasks.length}',
-                                  Icons.assignment_rounded,
+                                  Icons.assignment_outlined,
                                   AppColors.statusProses,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
                       ],
 
                       // Tabs
@@ -577,8 +577,12 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: AppColors.primaryLight,
-                  child: Icon(Icons.person, color: AppColors.primary),
+                  backgroundColor:
+                      Theme.of(context).colorScheme.primaryContainer,
+                  child: Icon(
+                    Icons.person_outline,
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -614,35 +618,38 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
 
   Widget _buildStatCard(
       String title, String count, IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: color.withValues(alpha: 0.1),
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(height: 12),
-          Text(
-            count,
-            style: GoogleFonts.outfit(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: color,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: color, size: 24),
+            const SizedBox(height: 12),
+            Text(
+              count,
+              style: GoogleFonts.outfit(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
-          ),
-          Text(
-            title,
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: color,
+            Text(
+              title,
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

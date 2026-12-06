@@ -14,7 +14,6 @@ import '../../widgets/neo_card.dart';
 import '../../widgets/notification_bell_button.dart';
 import '../../widgets/responsive_container.dart';
 import '../../widgets/shimmer_skeleton.dart';
-import '../../widgets/tactile_tap.dart';
 import '../subject_detail/subject_detail_screen.dart';
 import '../subject_form/subject_form_screen.dart';
 
@@ -32,15 +31,6 @@ class _SubjectScreenState extends State<SubjectScreen> {
   final _formKey = GlobalKey<FormState>();
   String _searchQuery = '';
   List<MapelModel> _currentSubjects = [];
-
-  final List<Color> _cardAccentColors = const [
-    Color(0xFF3B82F6),
-    Color(0xFF10B981),
-    Color(0xFF8B5CF6),
-    Color(0xFFF59E0B),
-    Color(0xFFEC4899),
-    Color(0xFF06B6D4),
-  ];
 
   @override
   void dispose() {
@@ -69,6 +59,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
     _joinCodeController.clear();
     bool isJoining = false;
 
+    final scheme = Theme.of(context).colorScheme;
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -76,16 +67,16 @@ class _SubjectScreenState extends State<SubjectScreen> {
         return StatefulBuilder(
           builder: (modalContext, setDialogState) {
             return AlertDialog(
-              backgroundColor: AppColors.surface,
+              backgroundColor: scheme.surfaceContainerHigh,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(28),
               ),
               title: Text(
                 'Gabung Kelas Baru',
-                style: GoogleFonts.outfit(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
                 ),
               ),
               content: Form(
@@ -94,7 +85,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                   controller: _joinCodeController,
                   label: 'Kode Kelas',
                   hint: 'Contoh: x7qz9b',
-                  icon: Icons.vpn_key_rounded,
+                  icon: Icons.key_outlined,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Kode kelas tidak boleh kosong';
@@ -103,20 +94,13 @@ class _SubjectScreenState extends State<SubjectScreen> {
                   },
                 ),
               ),
-              actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
               actions: [
                 TextButton(
                   onPressed:
                       isJoining ? null : () => Navigator.pop(dialogContext),
-                  child: Text(
-                    'BATAL',
-                    style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  child: const Text('Batal'),
                 ),
-                ElevatedButton(
+                FilledButton(
                   onPressed: isJoining
                       ? null
                       : () async {
@@ -130,7 +114,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                           if (currentUid == null) {
                             _showSnackBar(
                               'Sesi login habis, silakan masuk ulang.',
-                              AppColors.statusBelum,
+                              scheme.error,
                             );
                             return;
                           }
@@ -143,7 +127,7 @@ class _SubjectScreenState extends State<SubjectScreen> {
                             Navigator.pop(dialogContext);
                             _showSnackBar(
                               'Anda sudah bergabung di kelas dengan kode "$code"',
-                              AppColors.statusBelum,
+                              scheme.error,
                             );
                             return;
                           }
@@ -172,27 +156,11 @@ class _SubjectScreenState extends State<SubjectScreen> {
                             if (!mounted) return;
                             _showSnackBar(
                               e.toString().replaceAll('Exception: ', ''),
-                              AppColors.statusBelum,
+                              scheme.error,
                             );
                           }
                         },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
-                  ),
-                  child: Text(
-                    isJoining ? 'MEMPROSES...' : 'GABUNG',
-                    style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: Text(isJoining ? 'Memproses...' : 'Gabung'),
                 ),
               ],
             );
@@ -220,131 +188,94 @@ class _SubjectScreenState extends State<SubjectScreen> {
         ? MapelService().getMapelSiswa(currentUid)
         : MapelService().getMapelGuru(currentUid);
 
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 100.0),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: isSiswa
-                ? AppPalette.cyanGradient
-                : AppPalette.buttonGradient,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: AppPalette.glowShadow(
-              isSiswa ? AppPalette.cyan : AppPalette.indigo,
-            ),
-          ),
-          child: FloatingActionButton.extended(
-            heroTag: 'fab_subject_action',
-            onPressed: () {
-              if (isSiswa) {
-                _showJoinClassDialog();
-              } else {
-                _openCreateSubject();
-              }
-            },
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            highlightElevation: 0,
-            icon: Icon(
-              isSiswa ? Icons.vpn_key_rounded : Icons.add_rounded,
-              color: Colors.white,
-            ),
-            label: Text(
-              isSiswa ? 'GABUNG KELAS' : 'TAMBAH MAPEL',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ),
+      backgroundColor: scheme.surface,
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab_subject_action',
+        onPressed: () {
+          if (isSiswa) {
+            _showJoinClassDialog();
+          } else {
+            _openCreateSubject();
+          }
+        },
+        icon: Icon(isSiswa ? Icons.key_outlined : Icons.add),
+        label: Text(isSiswa ? 'Gabung Kelas' : 'Tambah Mapel'),
       ),
-      body: AppPalette.buildAuroraBackground(
-        child: SafeArea(
-          bottom: false,
-          child: ResponsiveContainer(
-            maxWidth: 760,
-            child: Column(
-              children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Mata Pelajaran',
-                              style: GoogleFonts.outfit(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
+      body: SafeArea(
+        bottom: false,
+        child: ResponsiveContainer(
+          maxWidth: 760,
+          child: Column(
+            children: [
+              // Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Mata Pelajaran',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                              color: scheme.onSurface,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              isSiswa
-                                  ? 'Daftar kelas yang kamu ikuti'
-                                  : 'Kelola seluruh kelas & kode akses',
-                              style: GoogleFonts.inter(
-                                fontSize: 14,
-                                color: AppColors.textSecondary,
-                              ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isSiswa
+                                ? 'Daftar kelas yang kamu ikuti'
+                                : 'Kelola seluruh kelas & kode akses',
+                            style: GoogleFonts.inter(
+                              fontSize: 13.5,
+                              color: scheme.onSurfaceVariant,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      NotificationBellButton(role: widget.role),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 12),
+                    NotificationBellButton(role: widget.role),
+                  ],
                 ),
+              ),
 
-                // Search Bar selaras dengan tema Ocean Aurora
-                Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: AppPalette.cardSurface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppPalette.subtleBorder),
-                      boxShadow: AppPalette.cardShadow,
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: (value) {
-                        setState(() {
-                          _searchQuery = value;
-                        });
-                      },
-                      style: GoogleFonts.inter(color: AppColors.textPrimary),
-                      decoration: InputDecoration(
-                        hintText: 'Cari mata pelajaran, kelas, kode...',
-                        hintStyle:
-                            GoogleFonts.inter(color: AppColors.textSecondary),
-                        border: InputBorder.none,
-                        icon: const Icon(Icons.search_rounded,
-                            color: AppPalette.indigo),
-                        suffixIcon: _searchQuery.isNotEmpty
-                            ? IconButton(
-                                tooltip: 'Hapus pencarian',
-                                icon: Icon(Icons.close_rounded,
-                                    size: 18, color: AppColors.textSecondary),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                              )
-                            : null,
-                      ),
-                    ),
+              // Search Bar M3
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                child: SearchBar(
+                  controller: _searchController,
+                  elevation: const WidgetStatePropertyAll(0),
+                  backgroundColor: WidgetStatePropertyAll(
+                    scheme.surfaceContainerHigh,
                   ),
+                  hintText: 'Cari mata pelajaran, kelas, kode...',
+                  leading: const Icon(Icons.search),
+                  trailing: _searchQuery.isNotEmpty
+                      ? [
+                          IconButton(
+                            tooltip: 'Hapus pencarian',
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                          ),
+                        ]
+                      : null,
+                  onChanged: (value) {
+                    setState(() => _searchQuery = value);
+                  },
                 ),
+              ),
 
                 Expanded(
                   child: StreamBuilder<List<MapelModel>>(
@@ -355,10 +286,10 @@ class _SubjectScreenState extends State<SubjectScreen> {
                       }
 
                       if (snapshot.hasError) {
-                        return SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+                        return const SingleChildScrollView(
+                          padding: EdgeInsets.fromLTRB(24, 24, 24, 88),
                           child: AppEmptyState(
-                            icon: Icons.cloud_off_rounded,
+                            icon: Icons.cloud_off_outlined,
                             title: 'Gagal Memuat Pelajaran',
                             subtitle:
                                 'Periksa koneksi internet Anda lalu coba buka ulang halaman ini.',
@@ -381,12 +312,12 @@ class _SubjectScreenState extends State<SubjectScreen> {
                       if (filteredSubjects.isEmpty) {
                         final isSearching = _searchQuery.isNotEmpty;
                         return SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+                          physics: const ClampingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 88),
                           child: AppEmptyState(
                             icon: isSearching
-                                ? Icons.search_off_rounded
-                                : Icons.menu_book_rounded,
+                                ? Icons.search_off
+                                : Icons.menu_book_outlined,
                             title: isSearching
                                 ? 'Mata Pelajaran Tidak Ditemukan'
                                 : 'Belum Ada Mata Pelajaran',
@@ -399,10 +330,10 @@ class _SubjectScreenState extends State<SubjectScreen> {
                                 ? 'Reset Pencarian'
                                 : (isSiswa ? 'Gabung Kelas' : 'Tambah Mapel'),
                             actionIcon: isSearching
-                                ? Icons.refresh_rounded
+                                ? Icons.refresh
                                 : (isSiswa
-                                    ? Icons.vpn_key_rounded
-                                    : Icons.add_rounded),
+                                    ? Icons.key_outlined
+                                    : Icons.add),
                             iconGradient: isSiswa
                                 ? AppPalette.cyanGradient
                                 : AppPalette.buttonGradient,
@@ -430,178 +361,161 @@ class _SubjectScreenState extends State<SubjectScreen> {
                           final allTeacherTasks = taskSnapshot.data ?? [];
 
                           return ListView.separated(
-                            physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(24, 4, 24, 120),
+                            physics: const ClampingScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(24, 4, 24, 88),
                             itemCount: filteredSubjects.length,
                             separatorBuilder: (context, index) =>
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 12),
                             itemBuilder: (context, index) {
                               final subject = filteredSubjects[index];
-                              final accentColor = _cardAccentColors[
-                                  index % _cardAccentColors.length];
                               final taskCount = allTeacherTasks
                                   .where(
                                       (t) => t.subjectCode == subject.kodeMapel)
                                   .length;
 
-                              return TactileTap(
-                                semanticLabel:
-                                    'Mata pelajaran ${subject.namaMapel}',
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => SubjectDetailScreen(
-                                        subject: subject,
-                                        role: widget.role,
+                              return NeoCard(
+                                borderRadius: 16,
+                                padding: EdgeInsets.zero,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(16),
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            SubjectDetailScreen(
+                                          subject: subject,
+                                          role: widget.role,
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                },
-                                child: NeoCard(
-                                  accentColor: accentColor,
-                                  padding: const EdgeInsets.all(18),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Container(
-                                            width: 52,
-                                            height: 52,
-                                            decoration: BoxDecoration(
-                                              color: accentColor,
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                            ),
-                                            child: const Icon(
-                                              Icons.class_rounded,
-                                              color: Colors.white,
-                                              size: 26,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 14),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  subject.namaMapel,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: GoogleFonts.outfit(
-                                                    fontSize: 18,
-                                                    fontWeight: FontWeight.bold,
-                                                    color:
-                                                        AppColors.textPrimary,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  isSiswa
-                                                      ? 'Guru: ${subject.namaGuru}'
-                                                      : '${subject.siswaIds.length} Siswa • $taskCount Tugas',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: GoogleFonts.inter(
-                                                    fontSize: 13,
-                                                    color:
-                                                        AppColors.textSecondary,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          Icon(
-                                            Icons.chevron_right_rounded,
-                                            color: AppColors.textSecondary,
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 14),
-                                      Divider(
-                                          color: AppColors.divider, height: 1),
-                                      const SizedBox(height: 12),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Wrap(
-                                              spacing: 8,
-                                              runSpacing: 6,
-                                              children: [
-                                                _buildMiniChip(
-                                                  icon:
-                                                      Icons.meeting_room_rounded,
-                                                  label: subject.kelas,
-                                                  color: accentColor,
-                                                ),
-                                                if (subject.jurusan.isNotEmpty)
-                                                  _buildMiniChip(
-                                                    icon: Icons.school_rounded,
-                                                    label: subject.jurusan,
-                                                    color:
-                                                        AppColors.textSecondary,
-                                                  ),
-                                              ],
-                                            ),
-                                          ),
-                                          if (!isSiswa) ...[
-                                            const SizedBox(width: 8),
-                                            TactileTap(
-                                              semanticLabel:
-                                                  'Salin kode ${subject.kodeMapel}',
-                                              onTap: () {
-                                                HapticFeedback.mediumImpact();
-                                                Clipboard.setData(ClipboardData(
-                                                    text: subject.kodeMapel));
-                                                _showSnackBar(
-                                                  'Kode kelas "${subject.kodeMapel}" disalin',
-                                                  AppColors.statusSelesai,
-                                                );
-                                              },
-                                              child: Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 10,
-                                                        vertical: 7),
-                                                decoration: BoxDecoration(
-                                                  color: AppColors.primary
-                                                      .withValues(alpha: 0.12),
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
-                                                ),
-                                                child: Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    Text(
-                                                      subject.kodeMapel,
-                                                      style: GoogleFonts.outfit(
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                        color:
-                                                            AppColors.primary,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 4),
-                                                    Icon(
-                                                      Icons.copy_rounded,
-                                                      size: 13,
-                                                      color: AppColors.primary,
-                                                    ),
-                                                  ],
-                                                ),
+                                    );
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Container(
+                                              width: 48,
+                                              height: 48,
+                                              decoration: BoxDecoration(
+                                                color: scheme.primaryContainer,
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                              ),
+                                              child: Icon(
+                                                Icons.menu_book_outlined,
+                                                color:
+                                                    scheme.onPrimaryContainer,
+                                                size: 24,
                                               ),
                                             ),
+                                            const SizedBox(width: 14),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    subject.namaMapel,
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: GoogleFonts
+                                                        .plusJakartaSans(
+                                                      fontSize: 17,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: scheme.onSurface,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 3),
+                                                  Text(
+                                                    isSiswa
+                                                        ? 'Guru: ${subject.namaGuru}'
+                                                        : '${subject.siswaIds.length} Siswa • $taskCount Tugas',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: GoogleFonts.inter(
+                                                      fontSize: 13,
+                                                      color: scheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Icon(
+                                              Icons.chevron_right,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
                                           ],
-                                        ],
-                                      ),
-                                    ],
+                                        ),
+                                        const SizedBox(height: 12),
+                                        const Divider(height: 1),
+                                        const SizedBox(height: 10),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Wrap(
+                                                spacing: 8,
+                                                runSpacing: 6,
+                                                children: [
+                                                  _buildMiniChip(
+                                                    context,
+                                                    icon: Icons
+                                                        .meeting_room_outlined,
+                                                    label: subject.kelas,
+                                                  ),
+                                                  if (subject
+                                                      .jurusan.isNotEmpty)
+                                                    _buildMiniChip(
+                                                      context,
+                                                      icon:
+                                                          Icons.school_outlined,
+                                                      label: subject.jurusan,
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                            if (!isSiswa) ...[
+                                              const SizedBox(width: 8),
+                                              ActionChip(
+                                                avatar: Icon(
+                                                  Icons.content_copy,
+                                                  size: 16,
+                                                  color: scheme.primary,
+                                                ),
+                                                label: Text(
+                                                  subject.kodeMapel,
+                                                  style: GoogleFonts.inter(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: scheme.primary,
+                                                  ),
+                                                ),
+                                                onPressed: () {
+                                                  HapticFeedback.mediumImpact();
+                                                  Clipboard.setData(
+                                                    ClipboardData(
+                                                        text:
+                                                            subject.kodeMapel),
+                                                  );
+                                                  _showSnackBar(
+                                                    'Kode kelas "${subject.kodeMapel}" disalin',
+                                                    AppColors.statusSelesai,
+                                                  );
+                                                },
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               );
@@ -612,36 +526,36 @@ class _SubjectScreenState extends State<SubjectScreen> {
                     },
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildMiniChip({
+  Widget _buildMiniChip(
+    BuildContext context, {
     required IconData icon,
     required String label,
-    required Color color,
   }) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(10),
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: color),
+          Icon(icon, size: 14, color: scheme.onSecondaryContainer),
           const SizedBox(width: 5),
           Text(
             label,
             style: GoogleFonts.inter(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: color,
+              color: scheme.onSecondaryContainer,
             ),
           ),
         ],

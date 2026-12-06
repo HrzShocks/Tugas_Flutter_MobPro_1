@@ -92,7 +92,7 @@ class TaskSubmissionsSheet extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.edit_note_rounded,
+                            Icons.edit_note_outlined,
                             size: 16,
                             color: AppColors.statusProses,
                           ),
@@ -116,7 +116,7 @@ class TaskSubmissionsSheet extends StatelessWidget {
                     controller: gradeController,
                     label: 'Nilai (0 - 100)',
                     hint: 'Contoh: 95',
-                    icon: Icons.score_rounded,
+                    icon: Icons.grade_outlined,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: [
@@ -246,277 +246,248 @@ class TaskSubmissionsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return DraggableScrollableSheet(
       initialChildSize: 0.75,
       minChildSize: 0.5,
       maxChildSize: 0.95,
+      expand: false,
       builder: (context, scrollController) {
-        return Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            children: [
-              const SizedBox(height: 12),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Hasil Tugas Siswa',
-                      style: GoogleFonts.outfit(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 4, 16, 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Hasil Tugas Siswa',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
               ),
-              Divider(color: AppColors.divider, height: 1),
-              Expanded(
-                child: StreamBuilder<List<PengumpulanModel>>(
-                  stream: SubmissionService().watchSubmissionsByTask(taskId),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: StreamBuilder<List<PengumpulanModel>>(
+                stream: SubmissionService().watchSubmissionsByTask(taskId),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
 
-                    final submissions = snapshot.data ?? [];
-                    if (submissions.isEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            'Belum ada siswa yang mengumpulkan tugas ini.',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              color: AppColors.textSecondary,
-                            ),
+                  final submissions = snapshot.data ?? [];
+                  if (submissions.isEmpty) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          'Belum ada siswa yang mengumpulkan tugas ini.',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.inter(
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
-                      );
-                    }
+                      ),
+                    );
+                  }
 
-                    return ListView.separated(
-                      controller: scrollController,
-                      padding: const EdgeInsets.all(24),
-                      itemCount: submissions.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 16),
-                      itemBuilder: (context, index) {
-                        final sub = submissions[index];
-                        final tautan = sub.tautanTugas.isNotEmpty
-                            ? sub.tautanTugas
-                            : '-';
-                        final catatanGuru = sub.catatanGuru ?? '';
+                  return ListView.separated(
+                    controller: scrollController,
+                    padding: const EdgeInsets.all(24),
+                    itemCount: submissions.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final sub = submissions[index];
+                      final tautan = sub.tautanTugas.isNotEmpty
+                          ? sub.tautanTugas
+                          : '-';
+                      final catatanGuru = sub.catatanGuru ?? '';
 
-                        return Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: AppColors.background,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 18,
-                                    backgroundColor: AppColors.primaryLight,
-                                    child: Icon(
-                                      Icons.person_rounded,
-                                      size: 20,
-                                      color: AppColors.primary,
-                                    ),
+                      return Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: scheme.primaryContainer,
+                                  child: Icon(
+                                    Icons.person_outline,
+                                    size: 20,
+                                    color: scheme.onPrimaryContainer,
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        sub.namaSiswa,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: scheme.onSurface,
+                                        ),
+                                      ),
+                                      if (sub.waktuKumpul.isNotEmpty)
                                         Text(
-                                          sub.namaSiswa,
-                                          style: GoogleFonts.outfit(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: AppColors.textPrimary,
+                                          sub.waktuKumpul,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 12,
+                                            color: scheme.onSurfaceVariant,
                                           ),
                                         ),
-                                        if (sub.waktuKumpul.isNotEmpty)
-                                          Text(
-                                            sub.waktuKumpul,
-                                            style: GoogleFonts.inter(
-                                              fontSize: 12,
-                                              color: AppColors.textSecondary,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
+                                    ],
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: sub.isGraded
+                                        ? AppColors.statusSelesai
+                                            .withValues(alpha: 0.15)
+                                        : scheme.secondaryContainer,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    sub.isGraded
+                                        ? 'Nilai: ${sub.nilai}'
+                                        : 'Belum Dinilai',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
                                       color: sub.isGraded
                                           ? AppColors.statusSelesai
-                                              .withValues(alpha: 0.15)
-                                          : AppColors.primary
-                                              .withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(20),
+                                          : scheme.onSecondaryContainer,
                                     ),
-                                    child: Text(
-                                      sub.isGraded
-                                          ? 'Nilai: ${sub.nilai}'
-                                          : 'Belum Dinilai',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: sub.isGraded
-                                            ? AppColors.statusSelesai
-                                            : AppColors.primary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Tautan Jawaban:',
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: SelectableText(
-                                      tautan,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 13,
-                                        color: AppColors.primary,
-                                        decoration: TextDecoration.underline,
-                                      ),
-                                    ),
-                                  ),
-                                  IconButton(
-                                    icon: Icon(
-                                      Icons.open_in_new_rounded,
-                                      size: 18,
-                                      color: AppColors.primary,
-                                    ),
-                                    tooltip: 'Buka Tautan',
-                                    onPressed: sub.tautanTugas.isEmpty
-                                        ? null
-                                        : () => UrlHelper.openExternalLink(
-                                              context,
-                                              tautan,
-                                            ),
-                                  ),
-                                  IconButton(
-                                    icon: Icon(
-                                      Icons.copy_rounded,
-                                      size: 18,
-                                      color: AppColors.primary,
-                                    ),
-                                    tooltip: 'Salin Link',
-                                    onPressed: () {
-                                      Clipboard.setData(
-                                        ClipboardData(text: tautan),
-                                      );
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        SnackBar(
-                                          content: const Text(
-                                            'Tautan tugas disalin',
-                                          ),
-                                          backgroundColor:
-                                              AppColors.statusSelesai,
-                                          behavior: SnackBarBehavior.floating,
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                              if (sub.catatanSiswa.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Catatan Siswa: "${sub.catatanSiswa}"',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 13,
-                                    fontStyle: FontStyle.italic,
-                                    color: AppColors.textSecondary,
                                   ),
                                 ),
                               ],
-                              if (catatanGuru.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Feedback Guru: "$catatanGuru"',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 13,
-                                    color: AppColors.textPrimary,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Tautan Jawaban:',
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: SelectableText(
+                                    tautan,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 13,
+                                      color: scheme.primary,
+                                      decoration: TextDecoration.underline,
+                                    ),
                                   ),
                                 ),
-                              ],
-                              const SizedBox(height: 12),
-                              SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton.icon(
-                                  onPressed: () =>
-                                      _showGradeDialog(context, sub),
-                                  icon: const Icon(
-                                    Icons.grade_rounded,
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.open_in_new,
                                     size: 18,
-                                    color: Colors.white,
+                                    color: scheme.primary,
                                   ),
-                                  label: Text(
-                                    sub.isGraded ? 'UBAH NILAI' : 'BERI NILAI',
-                                    style: GoogleFonts.outfit(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
+                                  tooltip: 'Buka Tautan',
+                                  onPressed: sub.tautanTugas.isEmpty
+                                      ? null
+                                      : () => UrlHelper.openExternalLink(
+                                            context,
+                                            tautan,
+                                          ),
+                                ),
+                                IconButton(
+                                  icon: Icon(
+                                    Icons.content_copy,
+                                    size: 18,
+                                    color: scheme.primary,
                                   ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primary,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
+                                  tooltip: 'Salin Link',
+                                  onPressed: () {
+                                    Clipboard.setData(
+                                      ClipboardData(text: tautan),
+                                    );
+                                    ScaffoldMessenger.of(context)
+                                        .showSnackBar(
+                                      SnackBar(
+                                        content: const Text(
+                                          'Tautan tugas disalin',
+                                        ),
+                                        backgroundColor:
+                                            AppColors.statusSelesai,
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                            if (sub.catatanSiswa.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'Catatan Siswa: "${sub.catatanSiswa}"',
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  fontStyle: FontStyle.italic,
+                                  color: scheme.onSurfaceVariant,
                                 ),
                               ),
                             ],
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
+                            if (catatanGuru.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'Feedback Guru: "$catatanGuru"',
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: () =>
+                                    _showGradeDialog(context, sub),
+                                icon: const Icon(Icons.grade_outlined, size: 18),
+                                label: Text(
+                                  sub.isGraded ? 'Ubah Nilai' : 'Beri Nilai',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

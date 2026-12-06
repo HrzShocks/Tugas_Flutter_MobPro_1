@@ -102,7 +102,7 @@ class TaskCard extends StatelessWidget {
                   ),
                   child: Icon(
                     isDone
-                        ? Icons.check_circle_rounded
+                        ? Icons.check_circle
                         : Icons.assignment_outlined,
                     size: 20,
                     color: isDone

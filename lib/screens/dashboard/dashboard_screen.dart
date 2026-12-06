@@ -15,7 +15,6 @@ import '../../widgets/app_empty_state.dart';
 import '../../widgets/notification_bell_button.dart';
 import '../../widgets/responsive_container.dart';
 import '../../widgets/shimmer_skeleton.dart';
-import '../../widgets/tactile_tap.dart';
 import '../../widgets/task_card.dart';
 import '../subject/subject_screen.dart';
 import '../subject_form/subject_form_screen.dart';
@@ -401,7 +400,7 @@ class DashboardScreen extends StatelessWidget {
             if (isSiswa)
               _buildQuickActionCard(
                 context: context,
-                icon: Icons.vpn_key_rounded,
+                icon: Icons.key_outlined,
                 title: 'Gabung Kelas Baru',
                 subtitle: 'Masukkan kode mata pelajaran dari guru',
                 gradient: AppPalette.cyanGradient,
@@ -416,7 +415,7 @@ class DashboardScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _buildCompactActionBtn(
-                      icon: Icons.add_business_rounded,
+                      icon: Icons.add_box_outlined,
                       label: 'Buat Kelas',
                       gradient: AppPalette.cyanGradient,
                       onTap: () {
@@ -432,7 +431,7 @@ class DashboardScreen extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _buildCompactActionBtn(
-                      icon: Icons.post_add_rounded,
+                      icon: Icons.post_add,
                       label: 'Buat Tugas',
                       gradient: AppPalette.emeraldGradient,
                       onTap: () {
@@ -450,12 +449,12 @@ class DashboardScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            // 3 Kartu Statistik dengan Counter Halus
+            // 3 Kartu Statistik M3
             Row(
               children: [
                 Expanded(
                   child: _buildStatCard(
-                    icon: Icons.assignment_rounded,
+                    icon: Icons.assignment_outlined,
                     count: totalTugas,
                     label: 'Total Tugas',
                     accentColor: AppPalette.indigo,
@@ -470,7 +469,7 @@ class DashboardScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _buildStatCard(
-                    icon: Icons.hourglass_bottom_rounded,
+                    icon: Icons.pending_actions_outlined,
                     count: belumSelesaiCount,
                     label: isSiswa ? 'Belum' : 'Berjalan',
                     accentColor: AppPalette.amber,
@@ -485,7 +484,7 @@ class DashboardScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _buildStatCard(
-                    icon: Icons.check_circle_rounded,
+                    icon: Icons.task_alt,
                     count: selesaiCount,
                     label: 'Selesai',
                     accentColor: AppPalette.emerald,
@@ -508,39 +507,19 @@ class DashboardScreen extends StatelessWidget {
               children: [
                 Text(
                   'Tugas Terdekat',
-                  style: GoogleFonts.outfit(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                TactileTap(
-                  semanticLabel: 'Lihat Semua Tugas',
-                  onTap: () => _openTabOrPush(
+                TextButton(
+                  onPressed: () => _openTabOrPush(
                     context,
                     1,
                     TaskListScreen(role: activeRole),
                   ),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 36),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: AppPalette.royalBlue.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'Lihat Semua',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppPalette.isDark
-                            ? const Color(0xFFA5B4FC)
-                            : AppPalette.indigo,
-                      ),
-                    ),
-                  ),
+                  child: const Text('Lihat Semua'),
                 ),
               ],
             ),
@@ -555,7 +534,7 @@ class DashboardScreen extends StatelessWidget {
               )
             else if (hasError)
               AppEmptyState(
-                icon: Icons.cloud_off_rounded,
+                icon: Icons.cloud_off_outlined,
                 title: 'Gagal Memuat Tugas',
                 subtitle:
                     'Periksa koneksi internet Anda lalu buka ulang halaman ini.',
@@ -564,15 +543,15 @@ class DashboardScreen extends StatelessWidget {
               )
             else if (priorityTasks.isEmpty)
               AppEmptyState(
-                icon: Icons.task_alt_rounded,
+                icon: Icons.task_alt_outlined,
                 title: isSiswa ? 'Belum Ada Tugas' : 'Belum Ada Tugas Dibuat',
                 subtitle: isSiswa
                     ? 'Masuk ke menu Pelajaran lalu tekan Gabung Kelas menggunakan kode dari guru.'
                     : 'Buat kelas terlebih dahulu atau langsung tambahkan tugas untuk siswa.',
                 actionLabel: isSiswa ? 'Buka Pelajaran' : 'Buat Tugas Baru',
                 actionIcon: isSiswa
-                    ? Icons.menu_book_rounded
-                    : Icons.post_add_rounded,
+                    ? Icons.menu_book_outlined
+                    : Icons.post_add_outlined,
                 onAction: () {
                   if (isSiswa) {
                     _openTabOrPush(
@@ -655,7 +634,7 @@ class DashboardScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded,
+              Icon(Icons.chevron_right,
                   size: 20, color: scheme.onSurfaceVariant),
             ],
           ),

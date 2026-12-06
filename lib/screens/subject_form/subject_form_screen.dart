@@ -147,7 +147,7 @@ class _SubjectFormScreenState extends State<SubjectFormScreen> {
         ),
         leading: IconButton(
           tooltip: 'Kembali',
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -227,7 +227,7 @@ class _SubjectFormScreenState extends State<SubjectFormScreen> {
                         controller: _teacherController,
                         label: 'Nama Guru',
                         hint: 'Memuat nama guru...',
-                        icon: Icons.person_outline_rounded,
+                        icon: Icons.person_outline,
                         readOnly: true,
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
@@ -241,7 +241,7 @@ class _SubjectFormScreenState extends State<SubjectFormScreen> {
                         text: _isEditMode
                             ? 'SIMPAN PERUBAHAN'
                             : 'SIMPAN MATA PELAJARAN',
-                        icon: Icons.save_rounded,
+                        icon: Icons.save_outlined,
                         isLoading: _isLoading,
                         loadingText: 'MENYIMPAN...',
                         onPressed: _handleSave,

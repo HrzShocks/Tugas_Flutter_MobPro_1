@@ -98,51 +98,38 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final taskId = _task.id;
     if (taskId == null || taskId.isEmpty) return;
 
+    final colorScheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: colorScheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         title: Text(
           'Hapus Tugas?',
           style: GoogleFonts.outfit(
             fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
+            color: colorScheme.onSurface,
           ),
         ),
         content: Text(
           'Tugas "${_task.title}" akan dihapus secara permanen dari mata pelajaran ${_task.subject}. Tindakan ini tidak dapat dibatalkan.',
           style: GoogleFonts.inter(
             fontSize: 14,
-            color: AppColors.textSecondary,
+            color: colorScheme.onSurfaceVariant,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              'BATAL',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textSecondary,
-              ),
-            ),
+            child: const Text('BATAL'),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusBelum,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
             ),
-            child: Text(
-              'HAPUS',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
+            child: const Text('HAPUS'),
           ),
         ],
       ),
@@ -209,51 +196,38 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   Future<void> _confirmCancelSubmission(String submissionId) async {
+    final colorScheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: colorScheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         title: Text(
           'Batalkan Pengumpulan?',
           style: GoogleFonts.outfit(
             fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
+            color: colorScheme.onSurface,
           ),
         ),
         content: Text(
           'Pengumpulan tugas "${_task.title}" akan dihapus dan status kembali menjadi Belum Dikerjakan. Anda tetap bisa mengunggah ulang sebelum tenggat waktu.',
           style: GoogleFonts.inter(
             fontSize: 14,
-            color: AppColors.textSecondary,
+            color: colorScheme.onSurfaceVariant,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              'TIDAK',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textSecondary,
-              ),
-            ),
+            child: const Text('TIDAK'),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.statusBelum,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
             ),
-            child: Text(
-              'BATALKAN',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
+            child: const Text('BATALKAN'),
           ),
         ],
       ),
@@ -290,20 +264,30 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
   void _showSubmissionsSheet() {
     final taskId = _task.id ?? '';
+    final scheme = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      showDragHandle: true,
+      backgroundColor: scheme.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (_) => TaskSubmissionsSheet(taskId: taskId),
     );
   }
 
   void _showDiscussionSheet() {
     final taskId = _task.id ?? '';
+    final scheme = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      showDragHandle: true,
+      backgroundColor: scheme.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (_) => TaskDiscussionSheet(
         taskId: taskId,
         role: widget.role,
@@ -344,7 +328,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           appBar: AppBar(
             title: const Text('Detail Tugas'),
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+              tooltip: 'Kembali',
+              icon: const Icon(Icons.arrow_back),
               onPressed: () => Navigator.pop(context),
             ),
             actions: [
@@ -352,8 +337,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 IconButton(
                   tooltip: 'Hapus Tugas',
                   icon: Icon(
-                    Icons.delete_outline_rounded,
-                    color: AppColors.statusBelum,
+                    Icons.delete_outline,
+                    color: Theme.of(context).colorScheme.error,
                   ),
                   onPressed: _confirmDeleteTask,
                 ),
@@ -387,39 +372,36 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 const SizedBox(height: 24),
 
                 // Info Card
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
+                Card(
+                  elevation: 0,
+                  margin: EdgeInsets.zero,
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.border),
                   ),
-                  child: Column(
-                    children: [
-                      _buildInfoRow(
-                        Icons.person_outline_rounded,
-                        'Guru',
-                        _task.teacher,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(color: AppColors.divider, height: 1),
-                      ),
-                      _buildInfoRow(
-                        Icons.event_note_rounded,
-                        'Diberikan',
-                        _task.givenDate,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(color: AppColors.divider, height: 1),
-                      ),
-                      _buildInfoRow(
-                        Icons.event_available_rounded,
-                        'Tenggat Waktu',
-                        _task.deadline,
-                      ),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        _buildInfoRow(
+                          Icons.person_outline,
+                          'Guru',
+                          _task.teacher,
+                        ),
+                        const Divider(height: 24),
+                        _buildInfoRow(
+                          Icons.event_note_outlined,
+                          'Diberikan',
+                          _task.givenDate,
+                        ),
+                        const Divider(height: 24),
+                        _buildInfoRow(
+                          Icons.event_available_outlined,
+                          'Tenggat Waktu',
+                          _task.deadline,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
 
@@ -450,63 +432,68 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   builder: (context, chatSnap) {
                     final chatCount = chatSnap.data?.docs.length ?? 0;
 
-                    return Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
+                    return Card(
+                      elevation: 0,
+                      margin: EdgeInsets.zero,
+                      color: Theme.of(context).colorScheme.surfaceContainerLow,
+                      shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.border),
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.forum_outlined,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Ruang Diskusi',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  chatCount == 0
-                                      ? 'Belum ada diskusi'
-                                      : '$chatCount Pesan diskusi',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 13,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: _showDiscussionSheet,
-                            style: TextButton.styleFrom(
-                              foregroundColor: AppColors.primary,
-                              textStyle: GoogleFonts.inter(
-                                fontWeight: FontWeight.w600,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .primaryContainer,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                Icons.forum_outlined,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
                               ),
                             ),
-                            child: const Text('Buka'),
-                          ),
-                        ],
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Ruang Diskusi',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    chatCount == 0
+                                        ? 'Belum ada diskusi'
+                                        : '$chatCount Pesan diskusi',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 13,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            FilledButton.tonal(
+                              onPressed: _showDiscussionSheet,
+                              child: const Text('Buka'),
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },
@@ -531,7 +518,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       child: Row(
                         children: [
                           Icon(
-                            Icons.lock_outline_rounded,
+                            Icons.lock_outline,
                             color: AppColors.statusBelum,
                             size: 22,
                           ),
@@ -569,200 +556,177 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       onPressed: () => _showSubmitDialog(),
                     )
                   else
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppColors.statusSelesai.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
+                    Card(
+                      elevation: 0,
+                      margin: EdgeInsets.zero,
+                      color: AppColors.statusSelesai.withValues(alpha: 0.08),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: BorderSide(
                           color:
-                              AppColors.statusSelesai.withValues(alpha: 0.3),
+                              AppColors.statusSelesai.withValues(alpha: 0.28),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.check_circle_rounded,
-                                color: AppColors.statusSelesai,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'TUGAS SUDAH DIKUMPULKAN',
-                                style: GoogleFonts.outfit(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.statusSelesai,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (effectiveLink != null &&
-                              effectiveLink.isNotEmpty) ...[
-                            const SizedBox(height: 16),
-                            Text(
-                              'Tautan Tugas:',
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                color: AppColors.textSecondary,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Row(
                               children: [
-                                Expanded(
-                                  child: SelectableText(
-                                    effectiveLink,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 14,
-                                      color: AppColors.primary,
-                                      decoration: TextDecoration.underline,
-                                    ),
-                                  ),
+                                Icon(
+                                  Icons.check_circle_outline,
+                                  color: AppColors.statusSelesai,
+                                  size: 20,
                                 ),
                                 const SizedBox(width: 8),
-                                TextButton.icon(
-                                  onPressed: () => UrlHelper.openExternalLink(
-                                    context,
-                                    effectiveLink,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.open_in_new_rounded,
-                                    size: 16,
-                                  ),
-                                  label: const Text('Buka'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.primary,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 6,
-                                    ),
+                                Text(
+                                  'TUGAS SUDAH DIKUMPULKAN',
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.statusSelesai,
                                   ),
                                 ),
                               ],
                             ),
-                            if (effectiveSubmittedDate != null &&
-                                effectiveSubmittedDate.isNotEmpty) ...[
-                              const SizedBox(height: 12),
+                            if (effectiveLink != null &&
+                                effectiveLink.isNotEmpty) ...[
+                              const SizedBox(height: 16),
                               Text(
-                                'Waktu Pengumpulan:',
+                                'Tautan Tugas:',
                                 style: GoogleFonts.inter(
                                   fontSize: 13,
                                   color: AppColors.textSecondary,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                effectiveSubmittedDate,
-                                style: GoogleFonts.inter(
-                                  fontSize: 14,
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ],
-                          if (effectiveGrade == null) ...[
-                            const SizedBox(height: 16),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: () => _showSubmitDialog(
-                                      initialLink: effectiveLink,
-                                      initialNote: effectiveNote,
-                                    ),
-                                    style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 12,
-                                      ),
-                                      side: BorderSide(color: AppColors.primary),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      'EDIT TAUTAN',
-                                      style: GoogleFonts.outfit(
-                                        fontWeight: FontWeight.bold,
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: SelectableText(
+                                      effectiveLink,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 14,
                                         color: AppColors.primary,
+                                        decoration: TextDecoration.underline,
                                       ),
                                     ),
                                   ),
-                                ),
-                                if (submission.id != null &&
-                                    submission.id!.isNotEmpty) ...[
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: OutlinedButton(
-                                      onPressed: () =>
-                                          _confirmCancelSubmission(
-                                        submission.id!,
-                                      ),
-                                      style: OutlinedButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 12,
-                                        ),
-                                        side: BorderSide(
-                                          color: AppColors.statusBelum,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        'BATALKAN',
-                                        style: GoogleFonts.outfit(
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.statusBelum,
-                                        ),
-                                      ),
+                                  const SizedBox(width: 8),
+                                  TextButton.icon(
+                                    onPressed: () => UrlHelper.openExternalLink(
+                                      context,
+                                      effectiveLink,
                                     ),
+                                    icon: const Icon(
+                                      Icons.open_in_new,
+                                      size: 16,
+                                    ),
+                                    label: const Text('Buka'),
                                   ),
                                 ],
-                              ],
-                            ),
-                          ] else ...[
-                            const SizedBox(height: 24),
-                            const Divider(),
-                            const SizedBox(height: 16),
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primaryLight,
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Text(
-                                    effectiveGrade,
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w900,
-                                      color: AppColors.primary,
-                                    ),
+                              ),
+                              if (effectiveSubmittedDate != null &&
+                                  effectiveSubmittedDate.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Waktu Pengumpulan:',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    color: AppColors.textSecondary,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Nilai Akhir',
-                                        style: GoogleFonts.outfit(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.textPrimary,
+                                const SizedBox(height: 4),
+                                Text(
+                                  effectiveSubmittedDate,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 14,
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ],
+                            if (effectiveGrade == null) ...[
+                              const SizedBox(height: 16),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: () => _showSubmitDialog(
+                                        initialLink: effectiveLink,
+                                        initialNote: effectiveNote,
+                                      ),
+                                      icon: const Icon(Icons.edit_outlined, size: 18),
+                                      label: const Text('EDIT TAUTAN'),
+                                    ),
+                                  ),
+                                  if (submission.id != null &&
+                                      submission.id!.isNotEmpty) ...[
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () =>
+                                            _confirmCancelSubmission(
+                                          submission.id!,
+                                        ),
+                                        icon: const Icon(Icons.delete_outline, size: 18),
+                                        label: const Text('BATALKAN'),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor:
+                                              Theme.of(context).colorScheme.error,
+                                          side: BorderSide(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .error,
+                                          ),
                                         ),
                                       ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ] else ...[
+                              const SizedBox(height: 24),
+                              const Divider(),
+                              const SizedBox(height: 16),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primaryContainer,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Text(
+                                      effectiveGrade,
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w900,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onPrimaryContainer,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Nilai Akhir',
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
                                       if (effectiveFeedback != null &&
                                           effectiveFeedback.isNotEmpty) ...[
                                         const SizedBox(height: 4),
@@ -780,8 +744,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                 ),
                               ],
                             ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                 ] else ...[
@@ -795,8 +760,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         children: [
                           Expanded(
                             child: SizedBox(
-                              height: 56,
-                              child: OutlinedButton(
+                              height: 52,
+                              child: OutlinedButton.icon(
                                 onPressed: () async {
                                   await Navigator.push(
                                     context,
@@ -807,35 +772,16 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                   );
                                   await _refreshTask();
                                 },
-                                style: OutlinedButton.styleFrom(
-                                  padding: EdgeInsets.zero,
-                                  side: BorderSide(
-                                    color: AppColors.primary,
-                                    width: 2,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                ),
-                                child: Text(
-                                  'EDIT TUGAS',
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
+                                icon: const Icon(Icons.edit_outlined, size: 18),
+                                label: const Text('Edit Tugas'),
                               ),
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: SizedBox(
-                              height: 56,
-                              child: PrimaryButton(
-                                text: 'PENGUMPULAN ($totalSub)',
-                                onPressed: _showSubmissionsSheet,
-                              ),
+                            child: PrimaryButton(
+                              text: 'PENGUMPULAN ($totalSub)',
+                              onPressed: _showSubmissionsSheet,
                             ),
                           ),
                         ],
@@ -846,7 +792,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   SizedBox(
                     width: double.infinity,
                     height: 52,
-                    child: OutlinedButton.icon(
+                    child: FilledButton.tonalIcon(
                       onPressed: _isUpdatingStatus ? null : _toggleTaskStatus,
                       icon: _isUpdatingStatus
                           ? const SizedBox(
@@ -856,34 +802,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             )
                           : Icon(
                               _task.status == 'Selesai'
-                                  ? Icons.refresh_rounded
-                                  : Icons.check_circle_outline_rounded,
-                              color: _task.status == 'Selesai'
-                                  ? AppColors.textSecondary
-                                  : AppColors.statusSelesai,
+                                  ? Icons.refresh
+                                  : Icons.check_circle_outline,
                             ),
                       label: Text(
                         _task.status == 'Selesai'
-                            ? 'BUKA KEMBALI TUGAS'
-                            : 'TANDAI TUGAS SELESAI',
-                        style: GoogleFonts.outfit(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: _task.status == 'Selesai'
-                              ? AppColors.textSecondary
-                              : AppColors.statusSelesai,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(
-                          color: _task.status == 'Selesai'
-                              ? AppColors.border
-                              : AppColors.statusSelesai,
-                          width: 1.8,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                            ? 'Buka Kembali Tugas'
+                            : 'Tandai Tugas Selesai',
                       ),
                     ),
                   ),
@@ -907,10 +832,14 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(8),
+            color: Theme.of(context).colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 18, color: AppColors.primary),
+          child: Icon(
+            icon,
+            size: 18,
+            color: Theme.of(context).colorScheme.onPrimaryContainer,
+          ),
         ),
         const SizedBox(width: 16),
         Text(

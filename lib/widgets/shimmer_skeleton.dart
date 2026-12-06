@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import '../utils/app_palette.dart';
 import 'neo_card.dart';
 
-/// Placeholder skeleton dengan efek shimmer halus untuk menggantikan spinner polos
-/// saat data Firestore sedang dimuat.
+/// Placeholder skeleton dengan efek shimmer tonal Material 3.
 class ShimmerListPlaceholder extends StatefulWidget {
   final int itemCount;
   final EdgeInsetsGeometry padding;
@@ -13,7 +11,7 @@ class ShimmerListPlaceholder extends StatefulWidget {
   const ShimmerListPlaceholder({
     super.key,
     this.itemCount = 4,
-    this.padding = const EdgeInsets.fromLTRB(24, 4, 24, 120),
+    this.padding = const EdgeInsets.fromLTRB(24, 4, 24, 24),
     this.shrinkWrap = false,
     this.physics,
   });
@@ -44,13 +42,9 @@ class _ShimmerListPlaceholderState extends State<ShimmerListPlaceholder>
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final isDark = AppPalette.isDark;
-    final baseColor = isDark
-        ? Colors.white.withValues(alpha: 0.08)
-        : const Color(0xFF0284C7).withValues(alpha: 0.10);
-    final highlightColor = isDark
-        ? Colors.white.withValues(alpha: 0.18)
-        : const Color(0xFF38BDF8).withValues(alpha: 0.24);
+    final scheme = Theme.of(context).colorScheme;
+    final baseColor = scheme.surfaceContainerHighest.withValues(alpha: 0.65);
+    final highlightColor = scheme.surfaceContainerLow;
 
     return AnimatedBuilder(
       animation: _controller,
@@ -68,9 +62,9 @@ class _ShimmerListPlaceholderState extends State<ShimmerListPlaceholder>
           physics: widget.physics ??
               (widget.shrinkWrap
                   ? const NeverScrollableScrollPhysics()
-                  : const BouncingScrollPhysics()),
+                  : const ClampingScrollPhysics()),
           itemCount: widget.itemCount,
-          separatorBuilder: (_, _) => const SizedBox(height: 14),
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, index) => _ShimmerCardItem(
             gradient: shimmerGradient,
           ),
@@ -103,29 +97,23 @@ class _ShimmerCardItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NeoCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      child: Row(
         children: [
-          Row(
-            children: [
-              _bone(height: 22, width: 110, radius: 10),
-              const Spacer(),
-              _bone(height: 22, width: 68, radius: 20),
-            ],
+          _bone(height: 42, width: 42, radius: 12),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _bone(height: 16, width: double.infinity, radius: 6),
+                const SizedBox(height: 6),
+                _bone(height: 12, width: 170, radius: 6),
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
-          _bone(height: 18, width: double.infinity, radius: 8),
-          const SizedBox(height: 8),
-          _bone(height: 14, width: 190, radius: 8),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _bone(height: 12, width: 130, radius: 6),
-              const Spacer(),
-              _bone(height: 12, width: 24, radius: 6),
-            ],
-          ),
+          const SizedBox(width: 12),
+          _bone(height: 24, width: 64, radius: 8),
         ],
       ),
     );
