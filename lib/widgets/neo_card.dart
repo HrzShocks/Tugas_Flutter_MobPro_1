@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../utils/app_palette.dart';
 
 class NeoCard extends StatelessWidget {
   final Widget child;
@@ -13,27 +12,25 @@ class NeoCard extends StatelessWidget {
     required this.child,
     this.padding,
     this.margin,
-    this.borderRadius = 20,
+    this.borderRadius = 16,
     this.accentColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: margin,
-      padding: padding ?? const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppPalette.cardSurface,
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      margin: margin ?? EdgeInsets.zero,
+      color: scheme.surfaceContainerLow,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(
-          color: accentColor != null
-              ? accentColor!.withValues(alpha: AppPalette.isDark ? 0.35 : 0.25)
-              : AppPalette.subtleBorder,
-          width: 1,
-        ),
-        boxShadow: AppPalette.cardShadow,
       ),
-      child: child,
+      child: Padding(
+        padding: padding ?? const EdgeInsets.all(16),
+        child: child,
+      ),
     );
   }
 }
