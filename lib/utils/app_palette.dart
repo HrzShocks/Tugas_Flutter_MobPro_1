@@ -4,16 +4,16 @@ import 'app_colors.dart';
 class AppPalette {
   static bool get isDark => AppColors.background.computeLuminance() < 0.5;
 
-  // Warna Dasar Netral Tonal (Material 3 Native - Light & Dark Mode)
+  // Warna Dasar Netral (Material 3 Flat Clean - Light & Dark Mode)
   static Color get canvasBg =>
-      isDark ? const Color(0xFF0F172A) : const Color(0xFFF3F6FB);
+      isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
 
-  // Permukaan Kartu Tonal Bersih (kontras alami di atas canvasBg tanpa border/shadow)
+  // Permukaan Kartu Solid Bersih
   static Color get cardSurface =>
       isDark ? const Color(0xFF1E293B) : Colors.white;
 
   static Color get cardSurfaceAlt =>
-      isDark ? const Color(0xFF263348) : const Color(0xFFE9EFF8);
+      isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9);
 
   // Palet Aksen Solid (Royal Blue + Semantik Material 3)
   static const Color royalBlue = Color(0xFF2563EB);
@@ -57,7 +57,15 @@ class AppPalette {
   static Color get subtleBorder =>
       isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
 
-  static List<BoxShadow> get cardShadow => const [];
+  static List<BoxShadow> get cardShadow => [
+        BoxShadow(
+          color: isDark
+              ? Colors.black.withValues(alpha: 0.22)
+              : const Color(0xFF0F172A).withValues(alpha: 0.04),
+          blurRadius: 10,
+          offset: const Offset(0, 2),
+        ),
+      ];
 
   /// Dihapus efek neon/glow untuk tampilan Material 3 Flat Solid
   static List<BoxShadow> glowShadow(Color color) => const [];
