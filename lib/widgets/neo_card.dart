@@ -13,45 +13,27 @@ class NeoCard extends StatelessWidget {
     required this.child,
     this.padding,
     this.margin,
-    this.borderRadius = 22,
+    this.borderRadius = 20,
     this.accentColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final borderTint = accentColor ?? AppPalette.indigo;
-
     return Container(
       margin: margin,
+      padding: padding ?? const EdgeInsets.all(18),
       decoration: BoxDecoration(
+        color: AppPalette.cardSurface,
         borderRadius: BorderRadius.circular(borderRadius),
-        gradient: LinearGradient(
-          colors: [
-            borderTint.withValues(alpha: AppPalette.isDark ? 0.28 : 0.20),
-            AppPalette.subtleBorder,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+        border: Border.all(
+          color: accentColor != null
+              ? accentColor!.withValues(alpha: AppPalette.isDark ? 0.35 : 0.25)
+              : AppPalette.subtleBorder,
+          width: 1,
         ),
         boxShadow: AppPalette.cardShadow,
       ),
-      padding: const EdgeInsets.all(1.2),
-      child: Container(
-        padding: padding ?? const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: AppPalette.cardSurface,
-          borderRadius: BorderRadius.circular(borderRadius - 1),
-          gradient: LinearGradient(
-            colors: [
-              AppPalette.cardSurface,
-              AppPalette.cardSurfaceAlt,
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: child,
-      ),
+      child: child,
     );
   }
 }
