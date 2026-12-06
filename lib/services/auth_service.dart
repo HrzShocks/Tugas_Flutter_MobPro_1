@@ -3,10 +3,59 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../helpers/session_helper.dart';
 import '../models/user_model.dart';
+import '../utils/teacher_access_code_validator.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  Future<String> _validateTeacherAccessCode(String? rawCode) async {
+    final formatError = TeacherAccessCodeValidator.validateFormat(rawCode);
+    if (formatError != null) {
+      throw Exception(formatError);
+    }
+
+    final normalized = TeacherAccessCodeValidator.normalize(rawCode!);
+    List<String> allowedCodes = const [
+      TeacherAccessCodeValidator.defaultAccessCode,
+    ];
+
+    try {
+      final configDoc =
+          await _firestore.collection('app_config').doc('teacher_access').get();
+      if (configDoc.exists) {
+        final data = configDoc.data();
+        final dynamic rawList = data?['codes'];
+        if (rawList is List && rawList.isNotEmpty) {
+          final parsed = rawList
+              .map((item) => item.toString().trim())
+              .where((item) => item.isNotEmpty)
+              .toList();
+          if (parsed.isNotEmpty) {
+            allowedCodes = parsed;
+          }
+        } else {
+          final dynamic single = data?['code'];
+          if (single is String && single.trim().isNotEmpty) {
+            allowedCodes = [single.trim()];
+          }
+        }
+      }
+    } catch (_) {
+      // Abaikan jika gagal membaca sebelum login; Firestore Rules tetap memvalidasi saat create.
+    }
+
+    if (!TeacherAccessCodeValidator.isValidCode(
+      normalized,
+      allowedCodes: allowedCodes,
+    )) {
+      throw Exception(
+        'Kode akses guru tidak valid. Hubungi admin atau pihak sekolah.',
+      );
+    }
+
+    return normalized;
+  }
 
   // 1. Daftar Akun Baru (dengan rollback jika penulisan profil Firestore gagal)
   Future<UserModel> registerWithEmail({
@@ -14,7 +63,14 @@ class AuthService {
     required String email,
     required String password,
     required String role,
+    String? teacherAccessCode,
   }) async {
+    final normalizedRole = role.toLowerCase();
+    String? verifiedCode;
+    if (normalizedRole == 'guru') {
+      verifiedCode = await _validateTeacherAccessCode(teacherAccessCode);
+    }
+
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
       password: password,
@@ -24,15 +80,20 @@ class AuthService {
       uid: credential.user!.uid,
       namaLengkap: namaLengkap.trim(),
       email: email.trim(),
-      role: role.toLowerCase(),
+      role: normalizedRole,
       createdAt: DateTime.now(),
     );
+
+    final userMap = userModel.toMap();
+    if (verifiedCode != null) {
+      userMap['teacher_access_code'] = verifiedCode;
+    }
 
     try {
       await _firestore
           .collection('users')
           .doc(userModel.uid)
-          .set(userModel.toMap());
+          .set(userMap);
     } catch (_) {
       // Rollback akun Firebase Auth agar tidak menjadi orphan user
       try {
@@ -93,7 +154,12 @@ class AuthService {
   }
 
   // 3. Login / Daftar dengan Google (Support Web/Edge & Android)
-  Future<UserModel> signInWithGoogle({required String selectedRole}) async {
+  Future<UserModel> signInWithGoogle({
+    required String selectedRole,
+    String? teacherAccessCode,
+    bool allowCreateGuru = false,
+  }) async {
+    final normalizedRole = selectedRole.toLowerCase();
     final googleProvider = GoogleAuthProvider();
 
     final UserCredential userCredential = kIsWeb
@@ -105,14 +171,34 @@ class AuthService {
     final doc = await docRef.get();
 
     if (!doc.exists) {
+      String? verifiedCode;
+      if (normalizedRole == 'guru') {
+        if (!allowCreateGuru) {
+          await _auth.signOut();
+          throw Exception(
+            'Akun Google belum terdaftar sebagai Guru. Silakan daftar di halaman Daftar dengan Kode Akses Guru.',
+          );
+        }
+        try {
+          verifiedCode = await _validateTeacherAccessCode(teacherAccessCode);
+        } catch (_) {
+          await _auth.signOut();
+          rethrow;
+        }
+      }
+
       final newUser = UserModel(
         uid: uid,
         namaLengkap: userCredential.user!.displayName ?? 'Pengguna TugasKu',
         email: userCredential.user!.email ?? '',
-        role: selectedRole.toLowerCase(),
+        role: normalizedRole,
         createdAt: DateTime.now(),
       );
-      await docRef.set(newUser.toMap());
+      final userMap = newUser.toMap();
+      if (verifiedCode != null) {
+        userMap['teacher_access_code'] = verifiedCode;
+      }
+      await docRef.set(userMap);
       await SessionHelper.saveSession(
         uid: newUser.uid,
         role: newUser.role,

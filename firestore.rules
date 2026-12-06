@@ -77,15 +77,45 @@ service cloud.firestore {
       return !('nilai' in data) || data.nilai == null;
     }
 
+    function isValidTeacherAccessCode() {
+      let configPath = /databases/$(database)/documents/app_config/teacher_access;
+      return ('teacher_access_code' in request.resource.data)
+        && request.resource.data.teacher_access_code is string
+        && (
+          (
+            exists(configPath)
+            && (
+              (('codes' in get(configPath).data)
+                && request.resource.data.teacher_access_code in get(configPath).data.codes)
+              || (('code' in get(configPath).data)
+                && request.resource.data.teacher_access_code == get(configPath).data.code)
+            )
+          )
+          || (
+            !exists(configPath)
+            && request.resource.data.teacher_access_code == 'GURU-TUGASKU-2026'
+          )
+        );
+    }
+
+    // ===== 0. Config =====
+    match /app_config/teacher_access {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
     // ===== 1. Users =====
     match /users/{userId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
         && request.auth.uid == userId
-        && request.resource.data.role in ['siswa', 'guru'];
+        && (
+          request.resource.data.role == 'siswa'
+          || (request.resource.data.role == 'guru' && isValidTeacherAccessCode())
+        );
       allow update: if isSignedIn()
         && request.auth.uid == userId
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']));
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'teacher_access_code']));
       allow delete: if false;
     }
 

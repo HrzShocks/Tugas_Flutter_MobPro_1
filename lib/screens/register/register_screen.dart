@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../services/auth_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
+import '../../utils/teacher_access_code_validator.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/neo_card.dart';
 import '../../widgets/primary_button.dart';
@@ -27,6 +28,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _teacherCodeController = TextEditingController();
 
   @override
   void dispose() {
@@ -34,6 +36,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _teacherCodeController.dispose();
     super.dispose();
   }
 
@@ -86,6 +89,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
         role: _selectedRole.toLowerCase(), // 'siswa' atau 'guru'
+        teacherAccessCode:
+            _selectedRole == 'Guru' ? _teacherCodeController.text : null,
       );
 
       // Logout sesi sementara agar user login bersih dari halaman Masuk
@@ -129,11 +134,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _handleGoogleRegister() async {
     if (_isLoading) return;
 
+    if (_selectedRole == 'Guru') {
+      final codeError = TeacherAccessCodeValidator.validateFormat(
+        _teacherCodeController.text,
+      );
+      if (codeError != null) {
+        _showErrorSnackBar(codeError);
+        return;
+      }
+    }
+
     setState(() => _isLoading = true);
 
     try {
       await AuthService().signInWithGoogle(
         selectedRole: _selectedRole.toLowerCase(), // 'siswa' atau 'guru'
+        teacherAccessCode:
+            _selectedRole == 'Guru' ? _teacherCodeController.text : null,
+        allowCreateGuru: _selectedRole == 'Guru',
       );
 
       await AuthService().logout();
@@ -348,10 +366,79 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         final role = selection.first;
                                         if (_selectedRole != role) {
                                           HapticFeedback.selectionClick();
-                                          setState(() => _selectedRole = role);
+                                          setState(() {
+                                            _selectedRole = role;
+                                            if (role != 'Guru') {
+                                              _teacherCodeController.clear();
+                                            }
+                                          });
                                         }
                                       },
                               ),
+                            ),
+
+                            AnimatedSize(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              child: _selectedRole == 'Guru'
+                                  ? Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        const SizedBox(height: 16),
+                                        CustomTextField(
+                                          controller: _teacherCodeController,
+                                          label: 'Kode Akses Guru',
+                                          hint: 'Masukkan kode akses dari sekolah',
+                                          icon: Icons.vpn_key_outlined,
+                                          validator: (value) {
+                                            if (_selectedRole != 'Guru') {
+                                              return null;
+                                            }
+                                            return TeacherAccessCodeValidator
+                                                .validateFormat(value);
+                                          },
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 10,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .surfaceContainerHighest,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.verified_user_outlined,
+                                                size: 18,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .primary,
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Expanded(
+                                                child: Text(
+                                                  'Khusus pendaftaran Guru. Minta kode akses ke pihak sekolah atau admin.',
+                                                  style: GoogleFonts.inter(
+                                                    fontSize: 12,
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : const SizedBox.shrink(),
                             ),
 
                             const SizedBox(height: 28),
