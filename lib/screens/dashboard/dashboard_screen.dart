@@ -253,145 +253,107 @@ class DashboardScreen extends StatelessWidget {
 
             const SizedBox(height: 18),
 
-            // Hero Welcome Banner dengan Ornamen Cahaya & Progress Halus
-            ClipRRect(
-              borderRadius: BorderRadius.circular(26),
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  gradient: AppPalette.primaryGradient,
-                  boxShadow: AppPalette.glowShadow(AppPalette.indigo),
-                ),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: -30,
-                      top: -30,
-                      child: Container(
-                        width: 140,
-                        height: 140,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.10),
-                        ),
-                      ),
+            // Hero Welcome Card (Material 3 Tonal Container ala F-Droid)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppPalette.isDark
+                    ? const Color(0xFF1E3A8A)
+                    : const Color(0xFFDCE8FD),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _timeGreeting(),
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppPalette.isDark
+                          ? const Color(0xFFBFDBFE)
+                          : AppPalette.oceanDeep,
                     ),
-                    Positioned(
-                      right: 40,
-                      bottom: -45,
-                      child: Container(
-                        width: 110,
-                        height: 110,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppPalette.cyan.withValues(alpha: 0.22),
-                        ),
-                      ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Halo, $displayName',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                      color: AppColors.textPrimary,
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(22),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isSiswa
+                        ? 'Pantau tenggat waktu dan selesaikan tugasmu tepat waktu.'
+                        : 'Kelola mata pelajaran, tugas, dan nilai siswa dengan mudah.',
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: progressRatio),
+                    duration: const Duration(milliseconds: 550),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, animatedRatio, _) {
+                      final animatedPercent = (animatedRatio * 100).round();
+                      return Column(
                         children: [
-                          Text(
-                            _timeGreeting(),
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.4,
-                              color: Colors.white.withValues(alpha: 0.85),
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                isSiswa
+                                    ? 'Progres Penyelesaian'
+                                    : 'Tugas Selesai',
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              Text(
+                                '$animatedPercent% ($selesaiCount/$totalTugas)',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppPalette.isDark
+                                      ? const Color(0xFF93C5FD)
+                                      : AppPalette.royalBlue,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Halo, $displayName',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: animatedRatio,
+                              minHeight: 7,
+                              backgroundColor: AppPalette.isDark
+                                  ? Colors.white.withValues(alpha: 0.16)
+                                  : Colors.white.withValues(alpha: 0.75),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                AppPalette.isDark
+                                    ? const Color(0xFF60A5FA)
+                                    : AppPalette.royalBlue,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            isSiswa
-                                ? 'Pantau tenggat waktu dan selesaikan tugasmu tepat waktu.'
-                                : 'Kelola mata pelajaran, tugas, dan nilai siswa dengan mudah.',
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              height: 1.4,
-                              color: Colors.white.withValues(alpha: 0.9),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          TweenAnimationBuilder<double>(
-                            tween: Tween<double>(end: progressRatio),
-                            duration: const Duration(milliseconds: 650),
-                            curve: Curves.easeOutCubic,
-                            builder: (context, animatedRatio, _) {
-                              final animatedPercent =
-                                  (animatedRatio * 100).round();
-                              return Column(
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        isSiswa
-                                            ? 'Progres Penyelesaian'
-                                            : 'Tugas Selesai',
-                                        style: GoogleFonts.inter(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.white
-                                              .withValues(alpha: 0.92),
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.18),
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                        child: Text(
-                                          '$animatedPercent% ($selesaiCount/$totalTugas)',
-                                          style: GoogleFonts.outfit(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 10),
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: LinearProgressIndicator(
-                                      value: animatedRatio,
-                                      minHeight: 8,
-                                      backgroundColor:
-                                          Colors.white.withValues(alpha: 0.22),
-                                      valueColor:
-                                          const AlwaysStoppedAnimation<Color>(
-                                        Color(0xFF67E8F9),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
                           ),
                         ],
-                      ),
-                    ),
-                  ],
-                ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
 
@@ -450,54 +412,75 @@ class DashboardScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            // 3 Kartu Statistik dengan Counter Halus
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatCard(
-                    icon: Icons.assignment_rounded,
-                    count: totalTugas,
-                    label: 'Total Tugas',
-                    accentColor: AppPalette.indigo,
-                    gradient: AppPalette.buttonGradient,
-                    onTap: () => _openTabOrPush(
-                      context,
-                      1,
-                      TaskListScreen(role: activeRole),
+            // Strip Statistik Tonal Tunggal (tanpa 3 kotak border terpisah)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+              decoration: BoxDecoration(
+                color: AppPalette.cardSurface,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildStatCard(
+                        icon: Icons.assignment_outlined,
+                        count: totalTugas,
+                        label: 'Total Tugas',
+                        accentColor: AppPalette.royalBlue,
+                        gradient: AppPalette.buttonGradient,
+                        onTap: () => _openTabOrPush(
+                          context,
+                          1,
+                          TaskListScreen(role: activeRole),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildStatCard(
-                    icon: Icons.hourglass_bottom_rounded,
-                    count: belumSelesaiCount,
-                    label: isSiswa ? 'Belum' : 'Berjalan',
-                    accentColor: AppPalette.amber,
-                    gradient: AppPalette.amberGradient,
-                    onTap: () => _openTabOrPush(
-                      context,
-                      1,
-                      TaskListScreen(role: activeRole),
+                    VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      indent: 8,
+                      endIndent: 8,
+                      color: AppPalette.subtleBorder,
                     ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildStatCard(
-                    icon: Icons.check_circle_rounded,
-                    count: selesaiCount,
-                    label: 'Selesai',
-                    accentColor: AppPalette.emerald,
-                    gradient: AppPalette.emeraldGradient,
-                    onTap: () => _openTabOrPush(
-                      context,
-                      3,
-                      TaskListScreen(role: activeRole),
+                    Expanded(
+                      child: _buildStatCard(
+                        icon: Icons.hourglass_bottom_rounded,
+                        count: belumSelesaiCount,
+                        label: isSiswa ? 'Belum' : 'Berjalan',
+                        accentColor: AppPalette.amber,
+                        gradient: AppPalette.amberGradient,
+                        onTap: () => _openTabOrPush(
+                          context,
+                          1,
+                          TaskListScreen(role: activeRole),
+                        ),
+                      ),
                     ),
-                  ),
+                    VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      indent: 8,
+                      endIndent: 8,
+                      color: AppPalette.subtleBorder,
+                    ),
+                    Expanded(
+                      child: _buildStatCard(
+                        icon: Icons.check_circle_outline_rounded,
+                        count: selesaiCount,
+                        label: 'Selesai',
+                        accentColor: AppPalette.emerald,
+                        gradient: AppPalette.emeraldGradient,
+                        onTap: () => _openTabOrPush(
+                          context,
+                          3,
+                          TaskListScreen(role: activeRole),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
 
             const SizedBox(height: 28),
@@ -615,22 +598,20 @@ class DashboardScreen extends StatelessWidget {
       semanticLabel: title,
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppPalette.cardSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppPalette.subtleBorder),
-          boxShadow: AppPalette.cardShadow,
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                gradient: gradient,
-                borderRadius: BorderRadius.circular(14),
+                color: AppPalette.royalBlue.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: Colors.white, size: 22),
+              child: Icon(icon, color: AppPalette.royalBlue, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -639,9 +620,9 @@ class DashboardScreen extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
                   ),
@@ -655,8 +636,8 @@ class DashboardScreen extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded,
-                size: 16, color: AppColors.textSecondary),
+            Icon(Icons.chevron_right_rounded,
+                size: 20, color: AppColors.textSecondary),
           ],
         ),
       ),
@@ -669,38 +650,30 @@ class DashboardScreen extends StatelessWidget {
     required Gradient gradient,
     required VoidCallback onTap,
   }) {
+    final accent = gradient.colors.first;
     return TactileTap(
       semanticLabel: label,
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 54),
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+        constraints: const BoxConstraints(minHeight: 50),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
         decoration: BoxDecoration(
-          color: AppPalette.cardSurface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppPalette.subtleBorder),
-          boxShadow: AppPalette.cardShadow,
+          color: AppPalette.cardSurfaceAlt,
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
-                gradient: gradient,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: Colors.white, size: 17),
-            ),
-            const SizedBox(width: 10),
+            Icon(icon, color: accent, size: 19),
+            const SizedBox(width: 8),
             Flexible(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.outfit(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
               ),
@@ -722,36 +695,23 @@ class DashboardScreen extends StatelessWidget {
     return TactileTap(
       semanticLabel: '$label $count',
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppPalette.cardSurface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: accentColor.withValues(alpha: 0.25)),
-          boxShadow: AppPalette.cardShadow,
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                gradient: gradient,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(icon, color: Colors.white, size: 19),
-            ),
-            const SizedBox(height: 12),
+            Icon(icon, color: accentColor, size: 20),
+            const SizedBox(height: 6),
             TweenAnimationBuilder<int>(
               tween: IntTween(begin: 0, end: count),
-              duration: const Duration(milliseconds: 550),
+              duration: const Duration(milliseconds: 500),
               curve: Curves.easeOutCubic,
               builder: (context, value, _) {
                 return Text(
                   '$value',
-                  style: GoogleFonts.outfit(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
                   ),
                 );
