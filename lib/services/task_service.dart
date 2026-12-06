@@ -1,9 +1,28 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/pengumpulan_model.dart';
 import '../models/task_model.dart';
 
 class TaskService {
   final CollectionReference<Map<String, dynamic>> _tugasRef =
       FirebaseFirestore.instance.collection('tugas');
+
+  /// Mengembalikan `true` jika kelas memiliki siswa dan seluruh siswa sudah
+  /// mengumpulkan serta seluruh pengumpulan sudah diberi nilai oleh guru.
+  static bool shouldAutoComplete({
+    required List<String> enrolledStudentIds,
+    required List<PengumpulanModel> submissions,
+  }) {
+    final activeIds =
+        enrolledStudentIds.where((id) => id.trim().isNotEmpty).toSet();
+    if (activeIds.isEmpty) return false;
+
+    final gradedStudentIds = submissions
+        .where((s) => s.siswaId.trim().isNotEmpty && s.isGraded)
+        .map((s) => s.siswaId.trim())
+        .toSet();
+
+    return activeIds.every(gradedStudentIds.contains);
+  }
 
   /// Guru: Ambil seluruh tugas milik guru secara real-time.
   Stream<List<TaskModel>> watchTasksByGuru(String guruId) {
@@ -91,6 +110,47 @@ class TaskService {
     required String status,
   }) async {
     await _tugasRef.doc(taskId).update({'status': status});
+  }
+
+  /// Cek apakah seluruh siswa kelas sudah mengumpulkan & dinilai; jika ya,
+  /// otomatis ubah status tugas menjadi `Selesai`.
+  Future<bool> checkAndAutoCompleteTask(String taskId) async {
+    if (taskId.isEmpty) return false;
+    final tugasSnap = await _tugasRef.doc(taskId).get();
+    if (!tugasSnap.exists) return false;
+    final tugasData = tugasSnap.data();
+    if (tugasData == null || tugasData['status'] == 'Selesai') return false;
+
+    final mapelId = (tugasData['mapel_id'] ?? '').toString().trim();
+    if (mapelId.isEmpty) return false;
+
+    final mapelSnap = await FirebaseFirestore.instance
+        .collection('mata_pelajaran')
+        .doc(mapelId)
+        .get();
+    if (!mapelSnap.exists) return false;
+    final rawIds = mapelSnap.data()?['siswa_ids'];
+    final enrolledIds = rawIds is List
+        ? rawIds.map((e) => e.toString()).toList()
+        : const <String>[];
+
+    final subsSnap = await FirebaseFirestore.instance
+        .collection('pengumpulan_tugas')
+        .where('tugas_id', isEqualTo: taskId)
+        .get();
+    final submissions = subsSnap.docs
+        .map((doc) => PengumpulanModel.fromFirestore(doc.data(), doc.id))
+        .toList();
+
+    if (!shouldAutoComplete(
+      enrolledStudentIds: enrolledIds,
+      submissions: submissions,
+    )) {
+      return false;
+    }
+
+    await updateStatusTugas(taskId: taskId, status: 'Selesai');
+    return true;
   }
 
   /// DELETE: Guru menghapus tugas berdasarkan ID dokumen.
