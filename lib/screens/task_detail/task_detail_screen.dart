@@ -164,10 +164,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     String? initialLink,
     String? initialNote,
   }) async {
+    final scheme = Theme.of(context).colorScheme;
     final result = await showModalBottomSheet<SubmitTaskResult>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      showDragHandle: true,
+      backgroundColor: scheme.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (_) => SubmitTaskSheet(
         task: _task,
         initialLink: initialLink,

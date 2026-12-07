@@ -138,64 +138,67 @@ class _SubmitTaskSheetState extends State<SubmitTaskSheet> {
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _isEditing ? 'Perbarui Pengumpulan' : 'Unggah Tugas',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.onSurface,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _isEditing ? 'Perbarui Pengumpulan' : 'Unggah Tugas',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Masukkan tautan (link) Google Drive, GitHub, atau dokumen hasil tugas Anda.',
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  color: scheme.onSurfaceVariant,
+                const SizedBox(height: 8),
+                Text(
+                  'Masukkan tautan (link) Google Drive, GitHub, atau dokumen hasil tugas Anda.',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              CustomTextField(
-                controller: _linkController,
-                label: 'Tautan Tugas',
-                hint: 'https://drive.google.com/...',
-                icon: Icons.link,
-                validator: (value) {
-                  final raw = value?.trim() ?? '';
-                  if (raw.isEmpty) return 'Tautan tugas tidak boleh kosong';
-                  final uri = Uri.tryParse(raw);
-                  final isHttp = uri != null &&
-                      (uri.scheme == 'http' || uri.scheme == 'https') &&
-                      uri.host.isNotEmpty;
-                  if (!isHttp) {
-                    return 'Gunakan tautan valid yang diawali https:// atau http://';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              CustomTextField(
-                controller: _noteController,
-                label: 'Catatan untuk Guru (Opsional)',
-                hint: 'Contoh: Tugas sudah lengkap beserta lampiran',
-                icon: Icons.notes,
-              ),
-              const SizedBox(height: 24),
-              PrimaryButton(
-                text: _isSubmitting
-                    ? 'MENGIRIM...'
-                    : (_isEditing ? 'SIMPAN PERUBAHAN' : 'KUMPULKAN TUGAS'),
-                onPressed: _handleSubmit,
-              ),
-            ],
+                const SizedBox(height: 20),
+                CustomTextField(
+                  controller: _linkController,
+                  label: 'Tautan Tugas',
+                  hint: 'https://drive.google.com/...',
+                  icon: Icons.link,
+                  validator: (value) {
+                    final raw = value?.trim() ?? '';
+                    if (raw.isEmpty) return 'Tautan tugas tidak boleh kosong';
+                    final uri = Uri.tryParse(raw);
+                    final isHttp = uri != null &&
+                        (uri.scheme == 'http' || uri.scheme == 'https') &&
+                        uri.host.isNotEmpty;
+                    if (!isHttp) {
+                      return 'Gunakan tautan valid yang diawali https:// atau http://';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                CustomTextField(
+                  controller: _noteController,
+                  label: 'Catatan untuk Guru (Opsional)',
+                  hint: 'Contoh: Tugas sudah lengkap beserta lampiran',
+                  icon: Icons.notes,
+                ),
+                const SizedBox(height: 24),
+                PrimaryButton(
+                  text: _isEditing ? 'SIMPAN PERUBAHAN' : 'KUMPULKAN TUGAS',
+                  isLoading: _isSubmitting,
+                  loadingText: 'MENGIRIM...',
+                  onPressed: _handleSubmit,
+                ),
+              ],
+            ),
           ),
         ),
       ),
