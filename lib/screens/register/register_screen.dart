@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../services/auth_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_palette.dart';
+import '../../utils/identity_number_validator.dart';
 import '../../utils/teacher_access_code_validator.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/neo_card.dart';
@@ -28,6 +29,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _identityNumberController = TextEditingController();
   final _teacherCodeController = TextEditingController();
 
   @override
@@ -36,6 +38,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _identityNumberController.dispose();
     _teacherCodeController.dispose();
     super.dispose();
   }
@@ -91,6 +94,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         role: _selectedRole.toLowerCase(), // 'siswa' atau 'guru'
         teacherAccessCode:
             _selectedRole == 'Guru' ? _teacherCodeController.text : null,
+        nomorInduk: IdentityNumberValidator.normalize(
+          _identityNumberController.text,
+        ),
       );
 
       // Logout sesi sementara agar user login bersih dari halaman Masuk
@@ -134,6 +140,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _handleGoogleRegister() async {
     if (_isLoading) return;
 
+    final idError = IdentityNumberValidator.validateForRole(
+      _identityNumberController.text,
+      role: _selectedRole,
+      optional: true,
+    );
+    if (idError != null) {
+      _showErrorSnackBar(idError);
+      return;
+    }
+
     if (_selectedRole == 'Guru') {
       final codeError = TeacherAccessCodeValidator.validateFormat(
         _teacherCodeController.text,
@@ -147,11 +163,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = true);
 
     try {
+      final cleanedNomorInduk = IdentityNumberValidator.normalize(
+        _identityNumberController.text,
+      );
       await AuthService().signInWithGoogle(
         selectedRole: _selectedRole.toLowerCase(), // 'siswa' atau 'guru'
         teacherAccessCode:
             _selectedRole == 'Guru' ? _teacherCodeController.text : null,
         allowCreateGuru: _selectedRole == 'Guru',
+        nomorInduk: cleanedNomorInduk.isNotEmpty ? cleanedNomorInduk : null,
       );
 
       await AuthService().logout();
@@ -368,12 +388,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                           HapticFeedback.selectionClick();
                                           setState(() {
                                             _selectedRole = role;
+                                            _identityNumberController.clear();
                                             if (role != 'Guru') {
                                               _teacherCodeController.clear();
                                             }
                                           });
                                         }
                                       },
+                              ),
+                            ),
+
+                            const SizedBox(height: 16),
+                            CustomTextField(
+                              controller: _identityNumberController,
+                              label:
+                                  _selectedRole == 'Siswa' ? 'NISN' : 'NIP / NUPTK',
+                              hint: _selectedRole == 'Siswa'
+                                  ? 'Contoh: 0081234567 (10 digit)'
+                                  : 'Masukkan 8–18 digit angka',
+                              icon: Icons.badge_outlined,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(
+                                  _selectedRole == 'Siswa' ? 10 : 18,
+                                ),
+                              ],
+                              validator: (value) =>
+                                  IdentityNumberValidator.validateForRole(
+                                value,
+                                role: _selectedRole,
                               ),
                             ),
 

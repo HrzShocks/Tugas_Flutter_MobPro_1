@@ -5,6 +5,7 @@ class UserModel {
   final String namaLengkap;
   final String email;
   final String role; // 'siswa' atau 'guru'
+  final String nomorInduk;
   final DateTime createdAt;
 
   UserModel({
@@ -12,6 +13,7 @@ class UserModel {
     required this.namaLengkap,
     required this.email,
     required this.role,
+    this.nomorInduk = '',
     required this.createdAt,
   });
 
@@ -21,15 +23,18 @@ class UserModel {
       namaLengkap: data['nama_lengkap'] ?? '',
       email: data['email'] ?? '',
       role: data['role'] ?? 'siswa',
+      nomorInduk: (data['nomor_induk'] ?? '').toString().trim(),
       createdAt: (data['created_at'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
   }
 
   Map<String, dynamic> toMap() {
+    final trimmedNomorInduk = nomorInduk.trim();
     return {
       'nama_lengkap': namaLengkap,
       'email': email,
       'role': role,
+      if (trimmedNomorInduk.isNotEmpty) 'nomor_induk': trimmedNomorInduk,
       'created_at': Timestamp.fromDate(createdAt),
     };
   }

@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../helpers/session_helper.dart';
 import '../models/user_model.dart';
+import '../utils/identity_number_validator.dart';
 import '../utils/teacher_access_code_validator.dart';
 
 class AuthService {
@@ -64,8 +65,20 @@ class AuthService {
     required String password,
     required String role,
     String? teacherAccessCode,
+    String? nomorInduk,
   }) async {
     final normalizedRole = role.toLowerCase();
+    final cleanedNomorInduk = IdentityNumberValidator.normalize(nomorInduk ?? '');
+    if (cleanedNomorInduk.isNotEmpty) {
+      final idError = IdentityNumberValidator.validateForRole(
+        cleanedNomorInduk,
+        role: normalizedRole,
+      );
+      if (idError != null) {
+        throw Exception(idError);
+      }
+    }
+
     String? verifiedCode;
     if (normalizedRole == 'guru') {
       verifiedCode = await _validateTeacherAccessCode(teacherAccessCode);
@@ -81,6 +94,7 @@ class AuthService {
       namaLengkap: namaLengkap.trim(),
       email: email.trim(),
       role: normalizedRole,
+      nomorInduk: cleanedNomorInduk,
       createdAt: DateTime.now(),
     );
 
@@ -158,8 +172,21 @@ class AuthService {
     required String selectedRole,
     String? teacherAccessCode,
     bool allowCreateGuru = false,
+    String? nomorInduk,
   }) async {
     final normalizedRole = selectedRole.toLowerCase();
+    final cleanedNomorInduk = IdentityNumberValidator.normalize(nomorInduk ?? '');
+    if (cleanedNomorInduk.isNotEmpty) {
+      final idError = IdentityNumberValidator.validateForRole(
+        cleanedNomorInduk,
+        role: normalizedRole,
+        optional: true,
+      );
+      if (idError != null) {
+        throw Exception(idError);
+      }
+    }
+
     final googleProvider = GoogleAuthProvider();
 
     final UserCredential userCredential = kIsWeb
@@ -192,6 +219,7 @@ class AuthService {
         namaLengkap: userCredential.user!.displayName ?? 'Pengguna TugasKu',
         email: userCredential.user!.email ?? '',
         role: normalizedRole,
+        nomorInduk: cleanedNomorInduk,
         createdAt: DateTime.now(),
       );
       final userMap = newUser.toMap();
