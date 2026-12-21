@@ -39,10 +39,12 @@ class GradeValidator {
 
 class TaskSubmissionsSheet extends StatelessWidget {
   final String taskId;
+  final String? guruId;
 
   const TaskSubmissionsSheet({
     super.key,
     required this.taskId,
+    this.guruId,
   });
 
   void _showGradeDialog(BuildContext rootContext, PengumpulanModel submission) {
@@ -278,10 +280,49 @@ class TaskSubmissionsSheet extends StatelessWidget {
             const Divider(height: 1),
             Expanded(
               child: StreamBuilder<List<PengumpulanModel>>(
-                stream: SubmissionService().watchSubmissionsByTask(taskId),
+                stream: SubmissionService().watchSubmissionsByTask(
+                  taskId,
+                  guruId: guruId ?? FirebaseAuth.instance.currentUser?.uid,
+                ),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
+                  }
+
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.error_outline,
+                              size: 40,
+                              color: scheme.error,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Gagal memuat pengumpulan siswa.',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.inter(
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${snapshot.error}',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
                   }
 
                   final submissions = snapshot.data ?? [];

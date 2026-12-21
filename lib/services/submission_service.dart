@@ -43,26 +43,40 @@ class SubmissionService {
   }
 
   /// Guru: Ambil daftar siswa yang sudah mengumpulkan 1 tugas tertentu.
-  Stream<List<PengumpulanModel>> watchSubmissionsByTask(String taskId) {
+  /// Menyertakan filter `guru_id` agar lolos Firestore Security Rules.
+  Stream<List<PengumpulanModel>> watchSubmissionsByTask(
+    String taskId, {
+    String? guruId,
+  }) {
     if (taskId.isEmpty) return Stream.value(const []);
-    return _subRef
-        .where('tugas_id', isEqualTo: taskId)
-        .snapshots()
-        .map((snap) => snap.docs
-            .map((doc) => PengumpulanModel.fromFirestore(doc.data(), doc.id))
-            .toList());
+    Query<Map<String, dynamic>> query =
+        _subRef.where('tugas_id', isEqualTo: taskId);
+    final normalizedGuruId = guruId?.trim() ?? '';
+    if (normalizedGuruId.isNotEmpty) {
+      query = query.where('guru_id', isEqualTo: normalizedGuruId);
+    }
+    return query.snapshots().map((snap) => snap.docs
+        .map((doc) => PengumpulanModel.fromFirestore(doc.data(), doc.id))
+        .toList());
   }
 
   /// Guru: Ambil seluruh pengumpulan pada satu mata pelajaran tertentu.
-  Stream<List<PengumpulanModel>> watchSubmissionsByMapel(String kodeMapel) {
+  /// Menyertakan filter `guru_id` agar lolos Firestore Security Rules.
+  Stream<List<PengumpulanModel>> watchSubmissionsByMapel(
+    String kodeMapel, {
+    String? guruId,
+  }) {
     final normalized = kodeMapel.trim().toLowerCase();
     if (normalized.isEmpty) return Stream.value(const []);
-    return _subRef
-        .where('mapel_id', isEqualTo: normalized)
-        .snapshots()
-        .map((snap) => snap.docs
-            .map((doc) => PengumpulanModel.fromFirestore(doc.data(), doc.id))
-            .toList());
+    Query<Map<String, dynamic>> query =
+        _subRef.where('mapel_id', isEqualTo: normalized);
+    final normalizedGuruId = guruId?.trim() ?? '';
+    if (normalizedGuruId.isNotEmpty) {
+      query = query.where('guru_id', isEqualTo: normalizedGuruId);
+    }
+    return query.snapshots().map((snap) => snap.docs
+        .map((doc) => PengumpulanModel.fromFirestore(doc.data(), doc.id))
+        .toList());
   }
 
   /// CREATE / UPDATE: Siswa mengumpulkan atau memperbarui tautan tugas.

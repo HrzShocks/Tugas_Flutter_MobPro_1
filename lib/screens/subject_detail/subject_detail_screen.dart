@@ -234,8 +234,10 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen>
               return StreamBuilder<List<PengumpulanModel>>(
                 stream: _isSiswa
                     ? SubmissionService().watchSubmissionsByStudent(currentUid)
-                    : SubmissionService()
-                        .watchSubmissionsByMapel(liveSubject.kodeMapel),
+                    : SubmissionService().watchSubmissionsByMapel(
+                        liveSubject.kodeMapel,
+                        guruId: currentUid,
+                      ),
                 builder: (context, subSnap) {
                   final subList = subSnap.data ?? [];
 

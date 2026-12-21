@@ -269,6 +269,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
   void _showSubmissionsSheet() {
     final taskId = _task.id ?? '';
+    final guruId = FirebaseAuth.instance.currentUser?.uid ?? _task.teacherId;
     final scheme = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
@@ -278,7 +279,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (_) => TaskSubmissionsSheet(taskId: taskId),
+      builder: (_) => TaskSubmissionsSheet(taskId: taskId, guruId: guruId),
     );
   }
 
@@ -757,7 +758,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 ] else ...[
                   // Tombol Aksi Guru: Edit Tugas & Lihat Hasil Pengumpulan Siswa
                   StreamBuilder<List<PengumpulanModel>>(
-                    stream: SubmissionService().watchSubmissionsByTask(taskId),
+                    stream: SubmissionService().watchSubmissionsByTask(
+                      taskId,
+                      guruId: currentUid,
+                    ),
                     builder: (context, countSnap) {
                       final totalSub = countSnap.data?.length ?? 0;
 
@@ -778,15 +782,25 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                   await _refreshTask();
                                 },
                                 icon: const Icon(Icons.edit_outlined, size: 18),
-                                label: const Text('Edit Tugas'),
+                                label: const Text(
+                                  'Edit Tugas',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: PrimaryButton(
-                              text: 'PENGUMPULAN ($totalSub)',
-                              onPressed: _showSubmissionsSheet,
+                            child: SizedBox(
+                              height: 52,
+                              child: FilledButton.icon(
+                                onPressed: _showSubmissionsSheet,
+                                icon: const Icon(Icons.grading_outlined, size: 18),
+                                label: Text(
+                                  'Tinjau ($totalSub)',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                             ),
                           ),
                         ],

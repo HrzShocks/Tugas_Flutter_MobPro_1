@@ -134,10 +134,14 @@ class TaskService {
         ? rawIds.map((e) => e.toString()).toList()
         : const <String>[];
 
-    final subsSnap = await FirebaseFirestore.instance
+    final guruId = (tugasData['guru_id'] ?? '').toString().trim();
+    Query<Map<String, dynamic>> subsQuery = FirebaseFirestore.instance
         .collection('pengumpulan_tugas')
-        .where('tugas_id', isEqualTo: taskId)
-        .get();
+        .where('tugas_id', isEqualTo: taskId);
+    if (guruId.isNotEmpty) {
+      subsQuery = subsQuery.where('guru_id', isEqualTo: guruId);
+    }
+    final subsSnap = await subsQuery.get();
     final submissions = subsSnap.docs
         .map((doc) => PengumpulanModel.fromFirestore(doc.data(), doc.id))
         .toList();
